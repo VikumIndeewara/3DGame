@@ -1,44 +1,6 @@
 import * as THREE from "three";
+import { createWorld } from "./render/world";
 import { parseLevel, type Level } from "./rules/level";
-
-// Step 0: a spinning cube, only to prove the tools work. Step 2 replaces it.
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color("#0b1020");
-
-// Field of view (degrees), width / height, nearest and farthest visible distance.
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(0, 1.5, 4);
-camera.lookAt(0, 0, 0);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-document.body.appendChild(renderer.domElement);
-
-// A mesh is a shape (geometry) plus a surface (material).
-const cube = new THREE.Mesh(
-  new THREE.BoxGeometry(1, 1, 1),
-  new THREE.MeshStandardMaterial({ color: "#5b7fd6" }),
-);
-scene.add(cube);
-
-scene.add(new THREE.AmbientLight("#8090c0", 1));
-const lamp = new THREE.DirectionalLight("#ffd9a0", 3);
-lamp.position.set(2, 4, 3);
-scene.add(lamp);
-
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-// The browser calls this before each screen refresh, with the time in milliseconds.
-renderer.setAnimationLoop((time) => {
-  cube.rotation.y = time / 1000;
-  renderer.render(scene, camera);
-});
 
 /** Fetches a level file and checks it. Returns null if anything is wrong. */
 async function loadLevel(file: string): Promise<Level | null> {
@@ -59,5 +21,42 @@ async function loadLevel(file: string): Promise<Level | null> {
   return result.level;
 }
 
+function startGame(level: Level): void {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#0b1020");
+
+  const world = createWorld(level);
+  scene.add(world.object);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  document.body.appendChild(renderer.domElement);
+
+  // A fixed view of the whole map from above. Step 4 replaces it with a follow camera.
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+  function fitToWindow(): void {
+    const width = level.grid[0].length;
+    const depth = level.grid.length;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    const distance = Math.max(depth, width / camera.aspect) * 1.3;
+    const center = new THREE.Vector3((width - 1) / 2, 0, (depth - 1) / 2);
+    camera.position.set(center.x, distance * 0.9, center.z + distance * 0.45);
+    camera.lookAt(center);
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  fitToWindow();
+  window.addEventListener("resize", fitToWindow);
+
+  renderer.setAnimationLoop((time) => {
+    world.animate(time / 1000);
+    renderer.render(scene, camera);
+  });
+}
+
 const level = await loadLevel("original.json");
-if (level) console.log(`${level.name}\n${level.grid.join("\n")}`);
+if (level) {
+  console.log(`${level.name}\n${level.grid.join("\n")}`);
+  startGame(level);
+}

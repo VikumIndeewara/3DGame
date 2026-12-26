@@ -11,7 +11,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 ## Current status
 
 - **Phase:** Phase 1, the playable 3D game. The AI part comes after the game works.
-- **Step:** 1 of 8 (level file and loader), built, waiting for my test. Step 0 is done.
+- **Step:** 2 of 8 (draw the level in 3D), built, waiting for my test. Steps 0 and 1 are done.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
