@@ -4,7 +4,7 @@ import type { Level, Position } from "../rules/level";
 // Draws the parts of a level that never move: walls, floor, water and torches.
 // Tile [column, row] has its centre at x = column, z = row. The floor is at y = 0.
 
-const WALL_HEIGHT = 1;
+export const WALL_HEIGHT = 1;
 const TORCH_SPACING = 4;
 const MAX_TORCHES = 8; // every light slows down drawing, so keep the number small
 
@@ -43,6 +43,14 @@ export function createWorld(level: Level): World {
     createTiles(floors, 0.2, 0, floorMaterial),
     water,
   );
+
+  // A glowing plate marks the exit.
+  const exitPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.86, 0.04, 0.86),
+    new THREE.MeshStandardMaterial({ color: "#5dffa0", emissive: "#2fd67a", emissiveIntensity: 0.9 }),
+  );
+  exitPlate.position.set(level.exit[0], 0.02, level.exit[1]);
+  object.add(exitPlate);
 
   // Soft light everywhere, plus moonlight that casts shadows.
   object.add(new THREE.HemisphereLight("#8fa4e0", "#2a2030", 0.9));
@@ -105,8 +113,9 @@ function chooseTorchTiles(level: Level): Position[] {
   for (let row = 0; row < level.grid.length - 1; row++) {
     for (let column = 0; column < level.grid[row].length; column++) {
       const hasSpace = level.grid[row][column] === "#" && level.grid[row + 1][column] !== "#";
+      const atDoor = level.doors.some(({ at }) => at[0] === column && at[1] === row + 1);
       const farEnough = chosen.every(([c, r]) => Math.hypot(c - column, r - row) >= TORCH_SPACING);
-      if (hasSpace && farEnough) chosen.push([column, row]);
+      if (hasSpace && !atDoor && farEnough) chosen.push([column, row]);
       if (chosen.length === MAX_TORCHES) return chosen;
     }
   }

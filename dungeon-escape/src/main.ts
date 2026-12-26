@@ -1,62 +1,100 @@
 import * as THREE from "three";
-import { createWorld } from "./render/world";
-import { parseLevel, type Level } from "./rules/level";
+import { createSound } from "./audio/sound";
+import { createKeyboard } from "./input/keyboard";
+import { createMouseLook } from "./input/mouse";
+import { loadLevels } from "./loadLevels";
+import { createHud } from "./render/hud";
+import { createView } from "./render/view";
+import type { Level } from "./rules/level";
+import { createGame } from "./rules/state";
+import { step, TICK } from "./rules/step";
 
-/** Fetches a level file and checks it. Returns null if anything is wrong. */
-async function loadLevel(file: string): Promise<Level | null> {
-  const response = await fetch(`/levels/${file}`);
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    console.error(`Could not read ${file}. The file is missing or is not valid JSON.`);
-    return null;
-  }
+/** After a long pause (such as a hidden tab), catch up by at most this many seconds. */
+const MAX_FRAME = 0.1;
 
-  const result = parseLevel(data);
-  if (!result.ok) {
-    console.error(`${file} has problems:\n- ${result.errors.join("\n- ")}`);
-    return null;
-  }
-  return result.level;
-}
-
-function startGame(level: Level): void {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#0b1020");
-
-  const world = createWorld(level);
-  scene.add(world.object);
-
+function startGame(levels: Level[]): void {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   document.body.appendChild(renderer.domElement);
 
-  // A fixed view of the whole map from above. Step 4 replaces it with a follow camera.
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+  const keyboard = createKeyboard();
+  const mouse = createMouseLook(renderer.domElement);
+  const sound = createSound();
+  const hud = createHud({ onRestart: restart, onNext: nextLevel });
+
+  let levelIndex = chooseFirstLevel(levels.length);
+  let view = createView(levels[levelIndex]);
+  let current = createGame(levels[levelIndex]);
+  let previous = current;
+  let lastTime = performance.now() / 1000;
+  let unplayed = 0; // real time that has passed but not been played yet
+
   function fitToWindow(): void {
-    const width = level.grid[0].length;
-    const depth = level.grid.length;
-    camera.aspect = window.innerWidth / window.innerHeight;
-    const distance = Math.max(depth, width / camera.aspect) * 1.3;
-    const center = new THREE.Vector3((width - 1) / 2, 0, (depth - 1) / 2);
-    camera.position.set(center.x, distance * 0.9, center.z + distance * 0.45);
-    camera.lookAt(center);
-    camera.updateProjectionMatrix();
+    view.camera.aspect = window.innerWidth / window.innerHeight;
+    view.camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   }
-  fitToWindow();
   window.addEventListener("resize", fitToWindow);
 
-  renderer.setAnimationLoop((time) => {
-    world.animate(time / 1000);
-    renderer.render(scene, camera);
+  function showLevel(): void {
+    const isLast = levelIndex === levels.length - 1;
+    hud.setLevel(`Level ${levelIndex + 1}: ${levels[levelIndex].name}`, isLast);
+    fitToWindow();
+  }
+  showLevel();
+
+  function restart(): void {
+    if (current.status === "playing") return;
+    current = createGame(levels[levelIndex]);
+    previous = current;
+    mouse.look.yaw = 0; // behind the explorer again
+    mouse.capture();
+  }
+
+  function nextLevel(): void {
+    if (current.status !== "won") return;
+    levelIndex = (levelIndex + 1) % levels.length; // after the last level comes the first
+    view.dispose();
+    view = createView(levels[levelIndex]);
+    showLevel();
+    restart();
+  }
+
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyR") restart();
+    if (event.code === "KeyN") nextLevel();
+    if (event.code === "KeyM" && !event.repeat) hud.setSound(sound.toggle());
+  });
+
+  renderer.setAnimationLoop((milliseconds) => {
+    const time = milliseconds / 1000;
+    const frame = Math.min(Math.max(time - lastTime, 0), MAX_FRAME);
+    lastTime = time;
+
+    // Play as many whole ticks as fit into the time that has passed.
+    unplayed += frame;
+    while (unplayed >= TICK) {
+      previous = current;
+      current = step(current, keyboard.read(mouse.look.yaw), TICK);
+      sound.playChanges(previous, current);
+      unplayed -= TICK;
+      // The game has just ended: give the cursor back for the buttons.
+      if (previous.status === "playing" && current.status !== "playing") mouse.release();
+    }
+
+    view.update(previous, current, unplayed / TICK, mouse.look, time, frame);
+    hud.update(current);
+    renderer.render(view.scene, view.camera);
   });
 }
 
-const level = await loadLevel("original.json");
-if (level) {
-  console.log(`${level.name}\n${level.grid.join("\n")}`);
-  startGame(level);
+/** Adding ?level=2 to the address starts at level 2, which is handy for testing. */
+function chooseFirstLevel(count: number): number {
+  const wanted = Number(new URLSearchParams(window.location.search).get("level"));
+  return Number.isInteger(wanted) && wanted >= 1 && wanted <= count ? wanted - 1 : 0;
 }
+
+const levels = await loadLevels();
+if (levels.length > 0) startGame(levels);
+else document.body.append("No level could be loaded. Press F12 and open the Console tab to see why.");

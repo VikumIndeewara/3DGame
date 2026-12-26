@@ -11,7 +11,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 ## Current status
 
 - **Phase:** Phase 1, the playable 3D game. The AI part comes after the game works.
-- **Step:** 2 of 8 (draw the level in 3D), built, waiting for my test. Steps 0 and 1 are done.
+- **Step:** 8 of 8 (sound and 2 more levels), built, waiting for my test. Steps 0 to 7 are done, plus a leap, sprint and health.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -70,26 +70,35 @@ npm run build    # type-check and build
 ```
 dungeon-escape/
 ├─ CLAUDE.md
+├─ vite.config.ts      # publishes the lists of level and sound files
 ├─ public/
-│  ├─ levels/          # level JSON files
-│  └─ sounds/
+│  ├─ levels/          # level JSON files, played in order of file name
+│  └─ sounds/          # optional custom sounds, see its README.md
 └─ src/
-   ├─ main.ts          # starts the game, connects rules + render + input
+   ├─ main.ts          # starts the game, connects rules + render + input + audio
+   ├─ loadLevels.ts    # fetches and checks every level file
    ├─ rules/           # PURE game logic, no Three.js, no DOM
    │  ├─ level.ts      # level types, parseLevel(), validation
    │  ├─ state.ts      # game state type and createGame(level, seed)
    │  ├─ step.ts       # step(state, input, dt): one fixed update
-   │  ├─ monster.ts    # patrol, sight, hearing, chase
-   │  └─ path.ts       # grid pathfinding (BFS / A*)
+   │  ├─ items.ts      # picking up keys, unlocking doors
+   │  ├─ monster.ts    # patrol, sight, hearing, chase, attack
+   │  ├─ path.ts       # grid pathfinding (BFS)
+   │  └─ tiles.ts      # what is solid, clear lines of sight
    ├─ render/          # everything Three.js
+   │  ├─ view.ts       # everything in 3D for one level
    │  ├─ world.ts      # walls, floor, water, lights
    │  ├─ actors.ts     # player and monster models + animation
    │  ├─ camera.ts     # follow camera
-   │  └─ hud.ts        # keys, stamina, timer, minimap, messages
+   │  ├─ items.ts      # keys and doors
+   │  ├─ minimap.ts    # small flat map
+   │  └─ hud.ts        # bars, keys, timer, hints, end screen (styles in hud.css)
    ├─ input/
-   │  └─ keyboard.ts   # turns keys into an Input object
+   │  ├─ keyboard.ts   # turns keys into an Input object
+   │  └─ mouse.ts      # turns the camera
    └─ audio/
-      └─ sound.ts
+      ├─ sound.ts      # built-in sounds and music, and when each one plays
+      └─ customSounds.ts # loads files from public/sounds
 ```
 
 The flow every frame: `keyboard → Input → step(state, input, dt) → new state → render(state)`.
@@ -143,34 +152,39 @@ Every level is one JSON file, whether written by hand, by a script, or by the LL
 
 ## Game rules (Phase 1)
 
-The player wins by collecting keys, unlocking doors and reaching the exit without being caught.
+The player wins by collecting keys, unlocking doors and reaching the exit before losing all health.
 
-**Controls:** WASD move, Shift run, C (held) sneak, E use (tap to pick up a key, hold to unlock a door). Movement is relative to the camera; the mouse turns the camera. (Not Ctrl for sneak: Ctrl+W closes the browser tab.)
+**Controls:** WASD move, Shift run, C (held) sneak, Space leap, E use (tap to pick up a key, hold to unlock a door). Movement is relative to the camera; the mouse turns the camera. (Not Ctrl for sneak: Ctrl+W closes the browser tab.)
 
 Starting values (tune after playing; they came from the gameplay preview where a near-escape felt right):
 
 | Setting | Value |
 | --- | --- |
 | Walk speed | 1.75 tiles/s |
-| Run speed | 2.75 tiles/s |
+| Run speed (sprint) | 3.4 tiles/s |
 | Sneak speed | 1.15 tiles/s |
 | Water speed | × 0.72 |
-| Stamina | drains 0.2/s while running, refills 0.15/s; when empty, drops to walk speed until partly refilled |
+| Stamina | drains 1/3 per second while running (3 s from full), refills 0.15/s; when empty, drops to walk speed until partly refilled |
 | Monster patrol speed | 1.25 tiles/s |
 | Monster chase speed | 2.35 tiles/s (× 0.8 in water) |
-| Monster sight | 4.2 tiles, about 70° cone, blocked by walls |
-| Monster hearing | running in water 3.2 tiles, running on floor 2, walking in water 1.8; sneaking is silent |
-| Alert pause | about 1.2 s between spotting and chasing |
-| Caught | monster within 0.55 tiles of the player |
+| Monster sight | 3.5 tiles, about 70° cone, blocked by walls |
+| Monster hearing | running in water 3.2 tiles, running on floor 2, walking in water 1.8, landing a leap in water 3.2; sneaking is silent |
+| Alert pause | about 1.5 s between spotting and chasing |
+| Leap | 0.5 s in the air, 1.75 tiles, costs 0.4 stamina; can't cross walls or closed doors |
+| Monster confused | 1 s after the player leaps over it, then it chases |
+| Player health | 3; each claw hit takes 1, then 1 s of safety |
+| Claw attack | starts within 0.75 tiles, slashes after 0.4 s with 0.95 reach, 1.2 s in total |
 | Use action | tap E to pick up a key; hold E 0.75 s to unlock a door |
 
 **Monster behaviour:** patrol → (sees or hears player) → alert → chase using grid pathfinding → if the player escapes its sight for a while, search, then return to patrol (searching can come later).
+
+**Leap:** the player can't be hit in the air, so they can leap over a monster. A confused monster can't attack. Space must be released between leaps.
 
 **Doors:** once unlocked, a door opens and stays open. Monsters are blocked by locked doors but can walk through open ones.
 
 **Movement:** the player moves freely, not tile by tile.
 
-**On being caught:** short "Caught!" screen, then restart the level.
+**On losing all health:** "You lost!" screen with a restart button (or R). Touching a monster does no damage by itself, but it notices.
 
 **Look:** cosy low-poly dungeon at night: blue stone walls, dirt floor, glowing water, torches, a hooded explorer carrying a lantern, a red block monster with horns. Keep it simple; graphics are not the focus.
 
@@ -188,8 +202,8 @@ Starting values (tune after playing; they came from the gameplay preview where a
 | 3 | Player, keyboard, fixed-step movement, wall collision | Character walks, runs, sneaks, and is stopped by walls; slower in water |
 | 4 | Follow camera | Camera stays behind the player smoothly and doesn't hide behind walls |
 | 5 | Keys and doors | Keys can be picked up; the right key unlocks its door; HUD shows keys held |
-| 6 | Monster | Patrols, spots/hears the player, alerts, chases around walls, catches |
-| 7 | Win, lose, HUD | "Escaped!" and "Caught" screens, restart, stamina bar, timer, minimap |
+| 6 | Monster | Patrols, spots/hears the player, alerts, chases around walls, attacks with claws |
+| 7 | Win, lose, HUD | "Escaped!" and "You lost!" screens, restart, stamina bar, timer, minimap |
 | 8 | Sound + 2 more levels | Footsteps, splashes, doors, roar, music; 3 levels load from JSON |
 
 **Phase 1 is done when:** all 3 levels are playable start to finish, and a new level works just by adding a JSON file.
@@ -220,10 +234,13 @@ Starting values (tune after playing; they came from the gameplay preview where a
 
 ## Not doing (version 1)
 
-Multiplayer, leaderboard, level editor, health, hiding spots, moving blocks, fine-tuning, reinforcement learning, fancy graphics beyond the look described above.
+Multiplayer, leaderboard, level editor, hiding spots, moving blocks, fine-tuning, reinforcement learning, fancy graphics beyond the look described above.
 
 ---
 
 ## Ideas for later
 
 (Add ideas here instead of building them.)
+
+- Throw a stone: the noise lures a monster away.
+- Lantern flash: one use per level, stuns a monster for about 2 s.
