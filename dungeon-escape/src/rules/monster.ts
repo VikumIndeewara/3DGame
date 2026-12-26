@@ -78,10 +78,14 @@ export function stepMonster(state: GameState, monster: MonsterState, dt: number)
   }
 }
 
-/** True in the one tick when the claws come down and the player is in reach. */
+/** True in the one tick when the claws come down. */
+export function slashes(before: MonsterState, after: MonsterState): boolean {
+  return after.mode === "attack" && before.timer < CLAW_WINDUP && after.timer >= CLAW_WINDUP;
+}
+
+/** True if the claws come down in this tick and the player is in reach. */
 export function landsHit(state: GameState, before: MonsterState, after: MonsterState): boolean {
-  const slashes = after.mode === "attack" && before.timer < CLAW_WINDUP && after.timer >= CLAW_WINDUP;
-  return slashes && state.player.mode !== "leap" && canReach(state, after, CLAW_REACH);
+  return slashes(before, after) && state.player.mode !== "leap" && canReach(state, after, CLAW_REACH);
 }
 
 function canReach(state: GameState, monster: MonsterState, reach: number): boolean {

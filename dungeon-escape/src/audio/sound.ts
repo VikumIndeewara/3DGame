@@ -1,5 +1,5 @@
 import type { GameState } from "../rules/state";
-import { CLAW_WINDUP } from "../rules/monster";
+import { slashes } from "../rules/monster";
 import { tileAt } from "../rules/tiles";
 import { loadCustomSounds } from "./customSounds";
 
@@ -197,8 +197,7 @@ export function createSound(): Sound {
       if (changed && monster.mode === "alert") play("alert", near);
       if (changed && monster.mode === "confused") play("confused", near);
       if (before.mode === "alert" && monster.mode === "chase") play("roar", near);
-      const slashes = before.timer < CLAW_WINDUP && monster.timer >= CLAW_WINDUP;
-      if (monster.mode === "attack" && slashes) play("claw", near);
+      if (slashes(before, monster)) play("claw", near);
     });
   }
 

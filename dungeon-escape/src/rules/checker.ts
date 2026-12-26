@@ -63,7 +63,8 @@ function openDoor(state: GameState, index: number): GameState {
   return { ...setOpen(state, index), held: state.held.filter((_, i) => i !== usedKey) };
 }
 
-function setOpen(state: GameState, index: number): GameState {
+/** The same state with one more door open. */
+export function setOpen(state: GameState, index: number): GameState {
   return { ...state, doors: state.doors.map((door, i) => (i === index ? { ...door, open: true } : door)) };
 }
 

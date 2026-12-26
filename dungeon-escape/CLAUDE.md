@@ -11,7 +11,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 ## Current status
 
 - **Phase:** Phase 2, checker and bot. Phase 1 (the playable game) is done.
-- **Step:** checker, built, waiting for my test. Next: the bot, then the random level script.
+- **Step:** random level script, built, waiting for my test. The checker and the bot are done. This is the last part of Phase 2.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -62,6 +62,8 @@ Commands:
 npm run dev      # start the dev server
 npm run build    # type-check and build
 npm run check    # check that every level can be won
+npm run bot      # let the bot play every level 100 times per skill
+npm run generate -- 50   # make 50 random levels in generated/
 ```
 
 ---
@@ -73,7 +75,10 @@ dungeon-escape/
 ├─ CLAUDE.md
 ├─ vite.config.ts      # publishes the lists of level and sound files
 ├─ scripts/            # commands for the terminal
-│  └─ check-levels.ts  # npm run check
+│  ├─ check-levels.ts  # npm run check
+│  ├─ run-bot.ts       # npm run bot
+│  ├─ generate-levels.ts # npm run generate
+│  └─ level-files.ts   # finds and reads level files
 ├─ public/
 │  ├─ levels/          # level JSON files, played in order of file name
 │  └─ sounds/          # optional custom sounds, see its README.md
@@ -87,8 +92,14 @@ dungeon-escape/
    │  ├─ items.ts      # picking up keys, unlocking doors
    │  ├─ monster.ts    # patrol, sight, hearing, chase, attack
    │  ├─ checker.ts    # proves a level can be won
+   │  ├─ random.ts     # seeded random numbers
    │  ├─ path.ts       # grid pathfinding (BFS)
    │  └─ tiles.ts      # what is solid, clear lines of sight
+   ├─ bot/             # plays levels without graphics; uses rules/ only
+   │  ├─ bot.ts        # how it decides, and the three skill levels
+   │  └─ playtest.ts   # plays many games and sums them up
+   ├─ generator/
+   │  └─ generate.ts   # makes random levels that can be won
    ├─ render/          # everything Three.js
    │  ├─ view.ts       # everything in 3D for one level
    │  ├─ world.ts      # walls, floor, water, lights
