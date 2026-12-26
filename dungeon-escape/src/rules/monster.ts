@@ -14,7 +14,7 @@ const CHASE_SPEED = 2.35;
 const CHASE_WATER_SPEED = 0.8;
 const TURN_SPEED = 5; // radians per second
 
-const SIGHT_DISTANCE = 3.5;
+export const SIGHT_DISTANCE = 3.5;
 const SIGHT_HALF_ANGLE = (35 * Math.PI) / 180; // 35° to each side makes a 70° cone
 
 const ALERT_TIME = 1.5; // seconds between noticing the player and chasing

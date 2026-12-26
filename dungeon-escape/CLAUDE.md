@@ -10,8 +10,8 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 
 ## Current status
 
-- **Phase:** Phase 1, the playable 3D game. The AI part comes after the game works.
-- **Step:** 8 of 8 (sound and 2 more levels), built, waiting for my test. Steps 0 to 7 are done, plus a leap, sprint and health.
+- **Phase:** Phase 2, checker and bot. Phase 1 (the playable game) is done.
+- **Step:** checker, built, waiting for my test. Next: the bot, then the random level script.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -61,6 +61,7 @@ Commands:
 ```bash
 npm run dev      # start the dev server
 npm run build    # type-check and build
+npm run check    # check that every level can be won
 ```
 
 ---
@@ -71,6 +72,8 @@ npm run build    # type-check and build
 dungeon-escape/
 ├─ CLAUDE.md
 ├─ vite.config.ts      # publishes the lists of level and sound files
+├─ scripts/            # commands for the terminal
+│  └─ check-levels.ts  # npm run check
 ├─ public/
 │  ├─ levels/          # level JSON files, played in order of file name
 │  └─ sounds/          # optional custom sounds, see its README.md
@@ -83,6 +86,7 @@ dungeon-escape/
    │  ├─ step.ts       # step(state, input, dt): one fixed update
    │  ├─ items.ts      # picking up keys, unlocking doors
    │  ├─ monster.ts    # patrol, sight, hearing, chase, attack
+   │  ├─ checker.ts    # proves a level can be won
    │  ├─ path.ts       # grid pathfinding (BFS)
    │  └─ tiles.ts      # what is solid, clear lines of sight
    ├─ render/          # everything Three.js
@@ -192,7 +196,7 @@ Starting values (tune after playing; they came from the gameplay preview where a
 
 ## Build plan
 
-### Phase 1: playable game (now)
+### Phase 1: playable game (done)
 
 | Step | Build | Done when |
 | --- | --- | --- |
@@ -208,8 +212,8 @@ Starting values (tune after playing; they came from the gameplay preview where a
 
 **Phase 1 is done when:** all 3 levels are playable start to finish, and a new level works just by adding a JSON file.
 
-### Phase 2: checker and bot
-- **Checker:** proves a level can be won (ignoring monsters) by searching position + keys held + doors opened. Also validates closed walls, nothing inside walls, no monster next to the start. Returns plain-word errors.
+### Phase 2: checker and bot (now)
+- **Checker:** proves a level can be won (ignoring monsters) by searching position + keys held + doors opened. Also validates closed walls, nothing inside walls, no monster begins where it can see the start (within its sight distance and no wall between). Returns plain-word errors.
 - **Bot:** plays a level using `rules/` with no graphics. Must be imperfect (seeded random reaction time, wrong turns, imperfect timing) with three skills: beginner, average, expert. Reports win rate, time and near misses over 100 runs.
 - **Random level script:** makes valid levels for testing and training data.
 
