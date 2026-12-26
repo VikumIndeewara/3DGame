@@ -1,0 +1,229 @@
+# Dungeon Escape: AI level designer
+
+A 3D browser game that builds its own levels. A player describes a dungeon in plain words, an LLM designs it, and the system checks, playtests and repairs the level before anyone plays it.
+
+The portfolio claim to prove: **automatic checking and repair makes unreliable AI output reliable, and the improvement can be measured.**
+
+This is an AI engineer portfolio project. It grew out of an old Java 2D game (github.com/VikumIndeewara/2DGame) that I built to learn OOP.
+
+---
+
+## Current status
+
+- **Phase:** Phase 1, the playable 3D game. The AI part comes after the game works.
+- **Step:** 1 of 8 (level file and loader), built, waiting for my test. Step 0 is done.
+- Keep this section up to date: when a step is finished and tested, update it.
+
+---
+
+## How to work with me
+
+I'm a student building this to learn, and I need to understand every part I ship.
+
+- **Work in small steps.** One step at a time from the build plan below. Don't jump ahead or build several steps at once.
+- **Explain before you code.** Say what you'll change, which files, and why. Keep it short.
+- **Explain new ideas.** If you use a Three.js, TypeScript or game-dev idea I may not know, explain it in one or two plain sentences.
+- **End each step with a test I can do myself**, such as "walk into a wall, you should stop", and wait for me to confirm it works.
+- **Suggest a commit** after each working step, with a clear message.
+- **Ask when something is unclear.** Don't guess at design decisions; give me 2–3 options with your recommendation.
+- **Stay in scope.** If an idea isn't in the plan, note it under "Ideas for later" at the end of this file instead of building it.
+- Use simple English in explanations.
+
+---
+
+## Hard rules
+
+1. **`src/rules/` must never import Three.js** or touch the DOM. It holds pure game logic: state in, state out. The 3D view, the bot and the checker all reuse this exact code later. Breaking this rule breaks the AI phase.
+2. **Levels always come from JSON files.** Never hard-code a map in game code.
+3. **One source of truth for game rules.** Write them once, in TypeScript. Never copy the rules into another language.
+4. **Fixed timestep.** Game logic updates at a fixed rate (60 updates per second), separate from rendering, so results are the same on every computer. The old Java game had a speed bug from mixing these.
+5. **Seeded randomness only.** Anything random in `rules/` uses a seeded random generator passed in, never `Math.random()`, so a game can be replayed exactly.
+6. **Error messages in plain words** with positions, e.g. `The gold key at [6, 2] is inside a wall.` Later the LLM reads these messages to fix its own levels.
+7. **No copyrighted assets.** No Mario sprites, no "Adventure Time" name. Use original or properly licensed models, textures and sounds.
+
+---
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| Game (Phase 1) | Vite + TypeScript + Three.js |
+| Rules, checker, bot | TypeScript (browser and Node) |
+| Later: website | Next.js page hosting the game |
+| Later: API | Python + FastAPI |
+| Later: difficulty model | scikit-learn, XGBoost |
+| Later: level maker | An LLM API with structured output |
+| Later: database | PostgreSQL |
+| Later: deployment | Docker |
+
+Commands:
+
+```bash
+npm run dev      # start the dev server
+npm run build    # type-check and build
+```
+
+---
+
+## Folder structure
+
+```
+dungeon-escape/
+├─ CLAUDE.md
+├─ public/
+│  ├─ levels/          # level JSON files
+│  └─ sounds/
+└─ src/
+   ├─ main.ts          # starts the game, connects rules + render + input
+   ├─ rules/           # PURE game logic, no Three.js, no DOM
+   │  ├─ level.ts      # level types, parseLevel(), validation
+   │  ├─ state.ts      # game state type and createGame(level, seed)
+   │  ├─ step.ts       # step(state, input, dt): one fixed update
+   │  ├─ monster.ts    # patrol, sight, hearing, chase
+   │  └─ path.ts       # grid pathfinding (BFS / A*)
+   ├─ render/          # everything Three.js
+   │  ├─ world.ts      # walls, floor, water, lights
+   │  ├─ actors.ts     # player and monster models + animation
+   │  ├─ camera.ts     # follow camera
+   │  └─ hud.ts        # keys, stamina, timer, minimap, messages
+   ├─ input/
+   │  └─ keyboard.ts   # turns keys into an Input object
+   └─ audio/
+      └─ sound.ts
+```
+
+The flow every frame: `keyboard → Input → step(state, input, dt) → new state → render(state)`.
+The renderer only reads the state. It never changes game logic.
+
+---
+
+## Level format
+
+Every level is one JSON file, whether written by hand, by a script, or by the LLM.
+
+```json
+{
+  "name": "The original dungeon",
+  "grid": [
+    "################",
+    "#..##....###...#",
+    "#..##....###...#",
+    "#..##....###...#",
+    "#..............#",
+    "#........#.....#",
+    "#........#.....#",
+    "##..######..#..#",
+    "#~~~~~#~~~~~#...",
+    "#~~~~~#~~~~~#..#",
+    "#~##~~#~~~~~#..#",
+    "################"
+  ],
+  "start": [1, 1],
+  "exit": [15, 8],
+  "keys": [
+    { "color": "gold", "at": [2, 9] },
+    { "color": "blue", "at": [7, 10] }
+  ],
+  "doors": [
+    { "color": "gold", "at": [9, 4] },
+    { "color": "blue", "at": [14, 8] }
+  ],
+  "monsters": [
+    { "patrol": [[8, 10], [8, 8]] }
+  ]
+}
+```
+
+- `#` wall, `.` floor, `~` water.
+- Positions are `[column, row]`, counted from 0. In 3D, column → x and row → z, one tile = one unit.
+- Each key opens one door of the same colour and is used up.
+- The exit may sit on the edge of the map; every other edge tile is a wall.
+
+---
+
+## Game rules (Phase 1)
+
+The player wins by collecting keys, unlocking doors and reaching the exit without being caught.
+
+**Controls:** WASD move, Shift run, C (held) sneak, E use (tap to pick up a key, hold to unlock a door). Movement is relative to the camera; the mouse turns the camera. (Not Ctrl for sneak: Ctrl+W closes the browser tab.)
+
+Starting values (tune after playing; they came from the gameplay preview where a near-escape felt right):
+
+| Setting | Value |
+| --- | --- |
+| Walk speed | 1.75 tiles/s |
+| Run speed | 2.75 tiles/s |
+| Sneak speed | 1.15 tiles/s |
+| Water speed | × 0.72 |
+| Stamina | drains 0.2/s while running, refills 0.15/s; when empty, drops to walk speed until partly refilled |
+| Monster patrol speed | 1.25 tiles/s |
+| Monster chase speed | 2.35 tiles/s (× 0.8 in water) |
+| Monster sight | 4.2 tiles, about 70° cone, blocked by walls |
+| Monster hearing | running in water 3.2 tiles, running on floor 2, walking in water 1.8; sneaking is silent |
+| Alert pause | about 1.2 s between spotting and chasing |
+| Caught | monster within 0.55 tiles of the player |
+| Use action | tap E to pick up a key; hold E 0.75 s to unlock a door |
+
+**Monster behaviour:** patrol → (sees or hears player) → alert → chase using grid pathfinding → if the player escapes its sight for a while, search, then return to patrol (searching can come later).
+
+**Doors:** once unlocked, a door opens and stays open. Monsters are blocked by locked doors but can walk through open ones.
+
+**Movement:** the player moves freely, not tile by tile.
+
+**On being caught:** short "Caught!" screen, then restart the level.
+
+**Look:** cosy low-poly dungeon at night: blue stone walls, dirt floor, glowing water, torches, a hooded explorer carrying a lantern, a red block monster with horns. Keep it simple; graphics are not the focus.
+
+---
+
+## Build plan
+
+### Phase 1: playable game (now)
+
+| Step | Build | Done when |
+| --- | --- | --- |
+| 0 | Vite + TS + Three.js project | Dev server runs |
+| 1 | Level types, `parseLevel()`, loader | Map prints in console; a key placed in a wall shows a clear error |
+| 2 | Draw the level in 3D | Walls, floor, water, lights visible from above |
+| 3 | Player, keyboard, fixed-step movement, wall collision | Character walks, runs, sneaks, and is stopped by walls; slower in water |
+| 4 | Follow camera | Camera stays behind the player smoothly and doesn't hide behind walls |
+| 5 | Keys and doors | Keys can be picked up; the right key unlocks its door; HUD shows keys held |
+| 6 | Monster | Patrols, spots/hears the player, alerts, chases around walls, catches |
+| 7 | Win, lose, HUD | "Escaped!" and "Caught" screens, restart, stamina bar, timer, minimap |
+| 8 | Sound + 2 more levels | Footsteps, splashes, doors, roar, music; 3 levels load from JSON |
+
+**Phase 1 is done when:** all 3 levels are playable start to finish, and a new level works just by adding a JSON file.
+
+### Phase 2: checker and bot
+- **Checker:** proves a level can be won (ignoring monsters) by searching position + keys held + doors opened. Also validates closed walls, nothing inside walls, no monster next to the start. Returns plain-word errors.
+- **Bot:** plays a level using `rules/` with no graphics. Must be imperfect (seeded random reaction time, wrong turns, imperfect timing) with three skills: beginner, average, expert. Reports win rate, time and near misses over 100 runs.
+- **Random level script:** makes valid levels for testing and training data.
+
+### Phase 3: difficulty model (ML)
+- Dataset: ~5,000 script-made levels (plus LLM-made ones later), labelled by the average bot's win rate.
+- Features: path length, monsters, water on route, key-to-monster distance, dead ends, how much of the route monsters can see.
+- Models: average guess → linear regression → XGBoost. Cross-validation; final test on unseen LLM-made levels.
+- Output: predicted win rate with a range.
+
+### Phase 4: LLM level maker
+- Ready-made model via API, no fine-tuning. Prompt = rules + format + 3–5 example levels. Structured JSON output.
+- Repair loop: checker errors and bot results go back to the LLM, max 3 rounds. Fallback to the closest saved level.
+- Difficulty bands (average bot win rate): easy 80–95%, medium 50–79%, hard 20–49%.
+- API key only on the server; prompt length limit, daily limit per visitor, spending cap.
+
+### Phase 5: launch
+- 100-prompt evaluation: winnable before/after repair, difficulty match, prediction error, time saved, cost, waiting time.
+- "How this level was made" panel, results page, ready-made levels, share links, "too easy / just right / too hard" buttons.
+- Deploy, README with diagram and results, dev.to write-up.
+
+---
+
+## Not doing (version 1)
+
+Multiplayer, leaderboard, level editor, health, hiding spots, moving blocks, fine-tuning, reinforcement learning, fancy graphics beyond the look described above.
+
+---
+
+## Ideas for later
+
+(Add ideas here instead of building them.)
