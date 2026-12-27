@@ -110,7 +110,8 @@ function placeMonsters(
 ): { monsters: Level["monsters"]; errors: string[] } {
   const monsters: Level["monsters"] = [];
   const errors: string[] = [];
-  const game = createGame(level); // all doors are still locked
+  const locked = createGame(level);
+  const opened = { ...locked, doors: locked.doors.map((door) => ({ ...door, open: true })) };
 
   plan.monsters.forEach(({ patrol: rooms }, i) => {
     const label = `Monster number ${i + 1}`;
@@ -123,19 +124,15 @@ function placeMonsters(
 
     const begin = pick(hidden, random);
     const patrol = [begin];
-    if (rooms.length === 1) {
-      patrol.push(hidden.reduce((best, tile) => (distance(tile, begin) > distance(best, begin) ? tile : best)));
+    for (const room of rooms.slice(1)) {
+      const next = pick(tilesOf(room), random);
+      if (findPath(opened, begin, next)) patrol.push(next);
+      else errors.push(`${label} can't reach "${room}", because no connections lead there from "${rooms[0]}".`);
     }
-    for (let n = 1; n < rooms.length; n++) {
-      const next = pick(tilesOf(rooms[n]), random);
-      if (!findPath(game, patrol[n - 1], next)) {
-        errors.push(
-          `${label} can't walk from "${rooms[n - 1]}" to "${rooms[n]}" without passing a locked door. ` +
-            "Keep its patrol on one side of the doors.",
-        );
-        return;
-      }
-      patrol.push(next);
+    // A monster skips rooms behind a locked door and goes there once the player opens it. If
+    // it has nowhere else to go until then, it walks up and down in its first room.
+    if (!patrol.slice(1).some((tile) => findPath(locked, begin, tile))) {
+      patrol.push(hidden.reduce((best, tile) => (distance(tile, begin) > distance(best, begin) ? tile : best)));
     }
     monsters.push({ patrol });
   });
