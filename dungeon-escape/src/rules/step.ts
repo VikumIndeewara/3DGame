@@ -7,8 +7,8 @@ import { isSolid, tileAt } from "./tiles";
 export const TICK = 1 / 60;
 
 /** Speeds in tiles per second. */
-const SPEED: Record<MoveMode, number> = { idle: 0, sneak: 1.15, walk: 1.75, run: 3.4, leap: 3.5 };
-const WATER_SPEED = 0.72;
+export const SPEED: Record<MoveMode, number> = { idle: 0, sneak: 1.15, walk: 1.75, run: 3.4, leap: 3.5 };
+export const WATER_SPEED = 0.72;
 
 const STAMINA_DRAIN = 1 / 3; // per second while running, so a full bar lasts 3 seconds
 const STAMINA_REFILL = 0.15; // per second otherwise

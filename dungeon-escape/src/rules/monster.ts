@@ -98,7 +98,7 @@ function isTouching(monster: MonsterState, player: Player): boolean {
   return Math.hypot(player.x - monster.x, player.z - monster.z) <= TOUCH_DISTANCE;
 }
 
-function canSee(state: GameState, monster: MonsterState): boolean {
+export function canSee(state: GameState, monster: MonsterState): boolean {
   const { player } = state;
   const dx = player.x - monster.x;
   const dz = player.z - monster.z;
@@ -107,7 +107,7 @@ function canSee(state: GameState, monster: MonsterState): boolean {
   return Math.abs(angle) <= SIGHT_HALF_ANGLE && hasClearLine(state, monster.x, monster.z, player.x, player.z);
 }
 
-function canHear(state: GameState, monster: MonsterState): boolean {
+export function canHear(state: GameState, monster: MonsterState): boolean {
   const { player } = state;
   return Math.hypot(player.x - monster.x, player.z - monster.z) <= noiseDistance(state);
 }
@@ -128,7 +128,7 @@ function chase(state: GameState, monster: MonsterState, goal: Position, dt: numb
 }
 
 /** Walks to each patrol point in turn, then starts again from the first. */
-function patrol(state: GameState, monster: MonsterState, dt: number): MonsterState {
+export function patrol(state: GameState, monster: MonsterState, dt: number): MonsterState {
   const goal = monster.patrol[monster.nextPoint];
   const arrived = Math.hypot(goal[0] - monster.x, goal[1] - monster.z) < 0.03;
   const moved = arrived ? null : moveTowards(state, monster, goal, PATROL_SPEED * dt, dt);

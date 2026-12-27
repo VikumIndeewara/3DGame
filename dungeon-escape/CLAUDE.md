@@ -11,7 +11,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 ## Current status
 
 - **Phase:** Phase 3, the difficulty model. Phases 1 and 2 are done.
-- **Step:** 2, training. The dataset is made. The first XGBoost model is wrong by 13.0 points on the 1,000 test levels (always guessing the average: 23.7). Next: better features.
+- **Step:** 2, training, built, waiting for my test. With the timed walk, XGBoost is wrong by 10.2 points on the 1,000 test levels (first version: 13.0; always guessing the average: 23.7). The final test on LLM-made levels comes in Phase 4.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -65,6 +65,7 @@ npm run check    # check that every level can be won
 npm run bot      # let the bot play every level 100 times per skill
 npm run generate -- 50   # make 50 random levels in generated/
 npm run dataset  # make the training data in data/ (about half an hour; can be resumed)
+npm run dataset -- refresh   # after changing features.ts: measure again, keep the win rates
 model/.venv/Scripts/python model/train.py   # train and test the difficulty model
 ```
 
@@ -104,7 +105,9 @@ dungeon-escape/
    │  ├─ bot.ts        # how it decides, and the three skill levels
    │  └─ playtest.ts   # plays many games and sums them up
    ├─ difficulty/
-   │  └─ features.ts   # describes a level in numbers for the model
+   │  ├─ features.ts   # describes a level in numbers for the model
+   │  ├─ route.ts      # the whole way through a level
+   │  └─ timedWalk.ts  # walks the route past the patrolling monsters
    ├─ generator/
    │  └─ generate.ts   # makes random levels that can be won
    ├─ render/          # everything Three.js

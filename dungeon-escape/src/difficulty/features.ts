@@ -1,14 +1,17 @@
-import { findRoute } from "../bot/bot";
 import type { Level, Position } from "../rules/level";
 import { SIGHT_DISTANCE } from "../rules/monster";
 import { findPath } from "../rules/path";
 import { createGame, type GameState } from "../rules/state";
 import { hasClearLine, isSolid, tileAt } from "../rules/tiles";
+import { findWholeRoute } from "./route";
+import { takeTimedWalk, type TimedWalk } from "./timedWalk";
 
 // Describes a level in numbers ("features"), so a model can learn how hard it is without
 // playing it. Everything is measured from the level alone; no games are played here.
 
 const NEAR = 2; // tiles; a monster this close to the route is hard to avoid
+/** Nobody sets off at exactly the same moment, so the timed walk is an average of these. */
+const DELAYS = [0, 0.5, 1, 2]; // seconds
 const FAR_AWAY = 20; // tiles; used when there is nothing to measure, such as no keys
 
 export type Features = ReturnType<typeof measureLevel>;
@@ -30,6 +33,10 @@ export function measureLevel(level: Level) {
   const patrolTiles = patrols.flat();
   const seenFrom = (tile: Position, patrol: Position[]): boolean =>
     patrol.some((from) => distance(from, tile) <= SIGHT_DISTANCE && hasClearLine(open, ...from, ...tile));
+
+  const walks = DELAYS.map((delay) => takeTimedWalk(closed, route, delay));
+  const averageOf = (name: keyof TimedWalk): number =>
+    walks.reduce((sum, walk) => sum + walk[name], 0) / walks.length;
 
   const watchers = route.map((tile) => patrols.filter((patrol) => seenFrom(tile, patrol)).length);
 
@@ -60,40 +67,14 @@ export function measureLevel(level: Level) {
     exitToMonster: closest([level.exit], patrolTiles),
     keyToMonster: closest(level.keys.map((key) => key.at), patrolTiles),
     doorToMonster: closest(level.doors.map((door) => door.at), patrolTiles),
-  };
-}
 
-/** Walks from key to door to exit without monsters, and returns every tile on the way. */
-function findWholeRoute(start: GameState): Position[] {
-  let state = start;
-  let at = start.level.start;
-  const route: Position[] = [];
-
-  // Each leg ends at a key, a door or the exit, so there can't be more legs than that.
-  const mostLegs = start.keys.length + start.doors.length + 1;
-  for (let leg = 0; leg < mostLegs; leg++) {
-    for (const tile of findRoute(state, at)) {
-      route.push(tile);
-      state = visit(state, tile);
-      at = tile;
-    }
-  }
-  return route;
-}
-
-/** Takes a key or opens a door on this tile. */
-function visit(state: GameState, tile: Position): GameState {
-  const key = state.keys.find(({ at }) => distance(at, tile) === 0);
-  if (key) {
-    return { ...state, keys: state.keys.filter((other) => other !== key), held: [...state.held, key.color] };
-  }
-  const door = state.doors.find(({ at, open }) => !open && distance(at, tile) === 0);
-  if (!door) return state;
-  const usedKey = state.held.indexOf(door.color);
-  return {
-    ...state,
-    doors: state.doors.map((other) => (other === door ? { ...other, open: true } : other)),
-    held: state.held.filter((_, i) => i !== usedKey),
+    walkSeconds: averageOf("walkSeconds"),
+    seenSeconds: averageOf("seenSeconds"),
+    timesSeen: averageOf("timesSeen"),
+    heardSeconds: averageOf("heardSeconds"),
+    closeSeconds: averageOf("closeSeconds"),
+    closestMonster: averageOf("closestMonster"),
+    secondsAfterSeen: averageOf("secondsAfterSeen"),
   };
 }
 
