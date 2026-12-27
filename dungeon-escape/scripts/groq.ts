@@ -1,0 +1,79 @@
+import type { AskLlm } from "../src/maker/make";
+import { PLAN_SCHEMA } from "../src/maker/prompt";
+
+// Asks a language model at Groq. This file reads the secret key, so nothing in src/ may use
+// it: everything in src/ can end up in the browser, where anyone can read it.
+
+const ADDRESS = "https://api.groq.com/openai/v1/chat/completions";
+const MODEL = "openai/gpt-oss-120b";
+const MOST_REQUESTS = 10; // for one level, including the ones Groq turns away
+const LONGEST_PAUSE = 65; // seconds; the free limit per minute is over by then
+const TOKENS_NEEDED = 4000; // about what one request uses
+
+/** Creates the function that makeLevel() needs. Create a new one for every level. */
+export function createGroq(): AskLlm {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error("GROQ_API_KEY is missing. Add it to the .env file.");
+  let requests = 0;
+  let pause = 0; // seconds to wait before the next request
+
+  return async (instructions, message) => {
+    while (requests < MOST_REQUESTS) {
+      if (pause > 0) await new Promise((done) => setTimeout(done, pause * 1000));
+      requests++;
+      const started = Date.now();
+      const response = await fetch(ADDRESS, {
+        method: "POST",
+        signal: AbortSignal.timeout(60_000),
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL,
+          messages: [
+            { role: "system", content: instructions },
+            { role: "user", content: message },
+          ],
+          reasoning_effort: "low",
+          max_completion_tokens: 4000,
+          response_format: { type: "json_schema", json_schema: { name: "plan", strict: true, schema: PLAN_SCHEMA } },
+        }),
+      });
+
+      if (response.ok) {
+        pause = pauseForTokens(response);
+        const data = await response.json();
+        return {
+          text: data.choices[0].message.content ?? "",
+          seconds: (Date.now() - started) / 1000,
+          tokensIn: data.usage.prompt_tokens,
+          tokensOut: data.usage.completion_tokens,
+        };
+      }
+
+      const problem = await response.text();
+      // The answer didn't fit the schema. That is a failed try, not a broken service.
+      if (problem.includes("json_validate_failed")) {
+        return { text: "", seconds: (Date.now() - started) / 1000, tokensIn: 0, tokensOut: 0 };
+      }
+      const seconds = pauseAfterError(response);
+      if (seconds === null) throw new Error(`Groq answered with error ${response.status}: ${problem.slice(0, 300)}`);
+      console.log(`  (Groq is busy or the limit per minute is reached, waiting ${seconds} s)`);
+      pause = seconds;
+    }
+    throw new Error("Groq turned away too many requests. Try again later.");
+  };
+}
+
+/** Groq gives back tokens all the time. Waits until there are enough for one more request. */
+function pauseForTokens({ headers }: Response): number {
+  const left = Number(headers.get("x-ratelimit-remaining-tokens") ?? TOKENS_NEEDED);
+  const perSecond = Number(headers.get("x-ratelimit-limit-tokens") ?? 8000) / 60;
+  return Math.max(0, Math.ceil((TOKENS_NEEDED - left) / perSecond));
+}
+
+/** Seconds to wait before asking again, or null if waiting won't help. */
+function pauseAfterError(response: Response): number | null {
+  if (response.status >= 500) return 5;
+  if (response.status !== 429) return null;
+  const seconds = Math.ceil(Number(response.headers.get("retry-after") ?? Infinity)) + 1;
+  return seconds <= LONGEST_PAUSE ? seconds : null; // longer means the daily limit is used up
+}

@@ -3,8 +3,9 @@ import { basename, join } from "node:path";
 import { playtest } from "../src/bot/playtest";
 import { drawPlan } from "../src/maker/draw";
 import { parsePlan } from "../src/maker/plan";
-import type { Level, Position } from "../src/rules/level";
+import type { Level } from "../src/rules/level";
 import { readJson } from "./level-files";
+import { showMap } from "./show-map";
 
 // Draws a plan of rooms as a map and checks it:
 //   npm run plan                          the example plan
@@ -26,20 +27,6 @@ else {
   if (level) showMap(level);
   if (level && errors.length === 0) save(level);
   else fail(errors);
-}
-
-/** S start, E exit, M monster, small letter key, capital letter door. */
-function showMap(level: Level): void {
-  const map = level.grid.map((row) => [...row]);
-  const mark = ([column, row]: Position, letter: string): void => {
-    map[row][column] = letter;
-  };
-  for (const { patrol } of level.monsters) mark(patrol[0], "M");
-  for (const { color, at } of level.keys) mark(at, color[0]);
-  for (const { color, at } of level.doors) mark(at, color[0].toUpperCase());
-  mark(level.start, "S");
-  mark(level.exit, "E");
-  console.log(`\n${level.name}\n\n${map.map((row) => row.join("")).join("\n")}\n`);
 }
 
 function save(level: Level): void {

@@ -11,7 +11,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 ## Current status
 
 - **Phase:** Phase 4, the LLM level maker. Phases 1 to 3 are done.
-- **Step:** 1, drawing plans, done and tested. Level 4 is the first level designed by an LLM. The LLM describes rooms and connections, and `src/maker/` draws the map. In a test with 5 prompts on Groq's `gpt-oss-120b`, 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3. Next: find out why the expert bot does badly on one of those levels, then the repair loop.
+- **Step:** 2, the repair loop, built, waiting for my test. `npm run make` sends a wish to Groq's `gpt-oss-120b`, draws the plan, lets the bot play it and sends problems back, at most 3 times. Step 1 (drawing plans) is done; level 4 is the first level designed by an LLM. Early test with 5 prompts: 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3.
 - **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase.
 - Keep this section up to date: when a step is finished and tested, update it.
 
@@ -66,6 +66,7 @@ npm run check    # check that every level can be won
 npm run bot      # let the bot play every level 100 times per skill
 npm run generate -- 50   # make 50 random levels in generated/
 npm run plan -- my-plan.json   # draw a plan of rooms as a level and check it
+npm run make -- "a flooded cave with two monsters" hard   # let the LLM make a level (needs GROQ_API_KEY in .env)
 npm run dataset  # make the training data in data/ (about half an hour; can be resumed)
 npm run dataset -- refresh   # after changing features.ts: measure again, keep the win rates
 model/.venv/Scripts/python model/train.py   # train and test the difficulty model
@@ -87,6 +88,9 @@ dungeon-escape/
 │  ├─ generate-levels.ts # npm run generate
 │  ├─ make-dataset.ts  # npm run dataset
 │  ├─ draw-plan.ts     # npm run plan
+│  ├─ make-level.ts    # npm run make
+│  ├─ groq.ts          # asks the LLM; the only file that reads the secret key
+│  ├─ show-map.ts      # prints a level in the terminal
 │  ├─ plans/           # an example plan
 │  └─ level-files.ts   # finds and reads level files
 ├─ public/
@@ -112,7 +116,10 @@ dungeon-escape/
    │  ├─ features.ts   # describes a level in numbers for the model
    │  ├─ route.ts      # the whole way through a level
    │  └─ timedWalk.ts  # walks the route past the patrolling monsters
-   ├─ maker/           # turns a plan of rooms into a level; uses rules/ only
+   ├─ maker/           # turns a wish into a level; no secret key in here
+   │  ├─ make.ts       # makeLevel(): the repair loop
+   │  ├─ prompt.ts     # everything the LLM gets to read
+   │  ├─ difficulty.ts # the win rates for easy, medium and hard
    │  ├─ plan.ts       # what a plan looks like, parsePlan()
    │  ├─ shapes.ts     # rooms, corridors, caves, water as tiles
    │  └─ draw.ts       # drawPlan(): places everything and checks the level
@@ -244,6 +251,7 @@ Starting values (tune after playing; they came from the gameplay preview where a
 ### Phase 2: checker and bot (done)
 - **Checker:** proves a level can be won (ignoring monsters) by searching position + keys held + doors opened. Also validates closed walls, nothing inside walls, no monster begins where it can see the start (within its sight distance and no wall between). Returns plain-word errors.
 - **Bot:** plays a level using `rules/` with no graphics. Must be imperfect (seeded random reaction time, wrong turns, imperfect timing) with three skills: beginner, average, expert. Reports win rate, time and near misses over 100 runs.
+- **Known limit of the expert bot:** it saves stamina for a leap, so it walks when it should run if two monsters chase it through a narrow path. Its games are also nearly identical, so one bad moment can decide all of them (6% on one LLM-made level, average bot 59%). Tested on 90 random levels: always running fixes that level but lowers its win rate from 90% to 87%, so the rule stays. Judge difficulty with the **average** bot only.
 - **Random level script:** makes valid levels for testing and training data.
 
 ### Phase 3: difficulty model (ML) (done)

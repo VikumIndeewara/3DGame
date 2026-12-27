@@ -10,11 +10,12 @@ const DEFAULT_FOLDER = "public/levels";
 export function chooseFiles(): string[] {
   const named = process.argv.slice(2);
   return (named.length > 0 ? named : [DEFAULT_FOLDER]).flatMap((path) =>
-    statSync(path, { throwIfNoEntry: false })?.isDirectory() ? levelsIn(path) : [path],
+    statSync(path, { throwIfNoEntry: false })?.isDirectory() ? filesIn(path) : [path],
   );
 }
 
-function levelsIn(folder: string): string[] {
+/** Every level file in a folder, in order of name. */
+export function filesIn(folder: string): string[] {
   return readdirSync(folder)
     .filter((file) => file.endsWith(".json"))
     .sort((a, b) => a.localeCompare(b, "en", { numeric: true }))

@@ -10,6 +10,7 @@
     "bot": "tsx scripts/run-bot.ts",
     "generate": "tsx scripts/generate-levels.ts",
     "plan": "tsx scripts/draw-plan.ts",
+    "make": "tsx --env-file-if-exists=.env scripts/make-level.ts",
     "dataset": "tsx scripts/make-dataset.ts",
     "preview": "vite preview"
   },
