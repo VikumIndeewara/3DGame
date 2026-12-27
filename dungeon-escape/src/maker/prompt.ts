@@ -1,12 +1,13 @@
 import { COLORS } from "../rules/level";
 import { BANDS, type Difficulty } from "./difficulty";
-import { BOARD_COLUMNS, BOARD_ROWS, SHAPES, WATER, type Plan } from "./plan";
+import { BOARD_COLUMNS, BOARD_ROWS, SHAPES, WATER, WATER_WISHES, type Plan } from "./plan";
 
 // Everything the LLM gets to read.
 
 const EXAMPLE_WISH = "a small well house with one locked door";
 const EXAMPLE: Plan = {
   name: "The well house",
+  waterWish: "any",
   rooms: [
     { name: "Porch", column: 0, row: 0, wide: 1, tall: 1, shape: "room", water: "none" },
     { name: "Hall", column: 1, row: 0, wide: 2, tall: 1, shape: "corridor", water: "none" },
@@ -33,7 +34,8 @@ export const INSTRUCTIONS = `You design levels for a dungeon escape game. The pl
 The plan is a board of squares: columns 0 to ${BOARD_COLUMNS - 1} (left to right) and rows 0 to ${BOARD_ROWS - 1} (top to bottom).
 - Each room covers "wide" x "tall" squares, starting at its top left square (column, row). Rooms never overlap. You don't need to fill the board. Use 4 to 12 rooms.
 - "shape": "room" is an open rectangle, "corridor" is a narrow passage, "cave" has rough walls.
-- "water" slows the player down: "none", "some" or "all" of the room.
+- "water" slows the player down: "none", "some" (half of the room) or "all" of the room.
+- "waterWish" is how much of the whole level the wish wants to be water: "none", "little", "half", "most" (flooded, lots of water), or "any" if the wish says nothing about water. Decide it first, then give enough rooms water. Large rooms count more than small ones and corridors.
 - A connection is an opening between two rooms that share a side. Rooms without a connection have a wall between them. A connection may have a locked door.
 - Each door color is used once and needs exactly one key of the same color.
 - Every door must matter: it must be impossible to reach the exit without opening it. So there must be no other way around the door, and its key must be on the player's side.
@@ -61,6 +63,7 @@ export function askForRepair(request: string, answer: string, problems: string[]
 /** A JSON Schema: the LLM service only allows answers with exactly these fields. */
 export const PLAN_SCHEMA = object({
   name: { type: "string" },
+  waterWish: oneOf(WATER_WISHES),
   rooms: listOf(
     object({
       name: { type: "string" },

@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 import { playtest } from "../src/bot/playtest";
 import { drawPlan } from "../src/maker/draw";
 import { parsePlan } from "../src/maker/plan";
+import { explainWater, measureWater } from "../src/maker/water";
 import type { Level } from "../src/rules/level";
 import { readJson } from "./level-files";
 import { showMap } from "./show-map";
@@ -25,8 +26,11 @@ else if (!result.ok) fail(result.errors);
 else {
   const { level, errors } = drawPlan(result.plan, seed);
   if (level) showMap(level);
-  if (level && errors.length === 0) save(level);
-  else fail(errors);
+  if (level && errors.length === 0) {
+    save(level);
+    const problem = explainWater(measureWater(level), result.plan.waterWish);
+    if (problem) console.log(`Not quite right: ${problem}`);
+  } else fail(errors);
 }
 
 function save(level: Level): void {

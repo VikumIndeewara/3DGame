@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { DIFFICULTIES, type Difficulty } from "../src/maker/difficulty";
 import { makeLevel, type Try } from "../src/maker/make";
+import { measureWater } from "../src/maker/water";
 import { parseLevel, type Level } from "../src/rules/level";
 import { createGroq } from "./groq";
 import { filesIn, readJson } from "./level-files";
@@ -33,12 +34,12 @@ async function make(difficulty: Difficulty): Promise<void> {
   });
 
   const meaning = {
-    right: "The level can be won and has the right difficulty.",
-    close: "The level can be won, but the difficulty is not quite right.",
+    right: "The level can be won and fits the wish.",
+    close: "The level can be won, but the difficulty or the amount of water is not quite right.",
     saved: "The LLM made no working level, so this is a saved one.",
   };
   showMap(made.level);
-  console.log(`${meaning[made.result]} The average bot wins ${made.winPercent}% (${difficulty}).`);
+  console.log(`${meaning[made.result]} The average bot wins ${made.winPercent}% (${difficulty}), and ${measureWater(made.level)}% is water.`);
 
   mkdirSync(FOLDER, { recursive: true });
   const name = wish.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40).replace(/^-|-$/g, "") || "level";
@@ -48,8 +49,8 @@ async function make(difficulty: Difficulty): Promise<void> {
   console.log(`Saved as ${file}.json`);
 }
 
-function showTry(number: number, { answer, winPercent, problems }: Try): void {
-  const bot = winPercent === null ? "can't be played" : `bot wins ${winPercent}%`;
+function showTry(number: number, { answer, winPercent, waterPercent, problems }: Try): void {
+  const bot = winPercent === null ? "can't be played" : `bot wins ${winPercent}%, ${waterPercent}% water`;
   console.log(`Try ${number}: ${bot}, ${answer.seconds.toFixed(1)} s, ${answer.tokensIn + answer.tokensOut} tokens`);
   for (const problem of problems) console.log(`  - ${problem}`);
 }

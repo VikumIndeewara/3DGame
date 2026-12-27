@@ -3,8 +3,14 @@
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
-/** In percent, both ends included. */
-export const BANDS: Record<Difficulty, { from: number; to: number }> = {
+/** Both ends are included. */
+export interface Range {
+  from: number;
+  to: number;
+}
+
+/** In percent. */
+export const BANDS: Record<Difficulty, Range> = {
   easy: { from: 80, to: 95 },
   medium: { from: 50, to: 79 },
   hard: { from: 20, to: 49 },
@@ -12,8 +18,11 @@ export const BANDS: Record<Difficulty, { from: number; to: number }> = {
 
 /** How many points a win rate is outside the band. 0 means the difficulty is right. */
 export function pointsOff(winPercent: number, difficulty: Difficulty): number {
-  const { from, to } = BANDS[difficulty];
-  return Math.max(from - winPercent, winPercent - to, 0);
+  return pointsOutside(winPercent, BANDS[difficulty]);
+}
+
+export function pointsOutside(value: number, { from, to }: Range): number {
+  return Math.max(from - value, value - to, 0);
 }
 
 /** Tells the LLM what to change. Returns null if the difficulty is right. */

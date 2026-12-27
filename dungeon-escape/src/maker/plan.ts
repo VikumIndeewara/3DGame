@@ -10,6 +10,8 @@ export const BOARD_ROWS = 4;
 
 export const SHAPES = ["room", "corridor", "cave"] as const;
 export const WATER = ["none", "some", "all"] as const;
+/** How much of the whole level the wish wants to be water; "any" if it doesn't say. */
+export const WATER_WISHES = ["any", "none", "little", "half", "most"] as const;
 
 export interface Room {
   name: string;
@@ -33,6 +35,7 @@ export interface Connection {
 /** Rooms are always referred to by their name. */
 export interface Plan {
   name: string;
+  waterWish: (typeof WATER_WISHES)[number];
   rooms: Room[];
   connections: Connection[];
   start: string;
@@ -88,7 +91,12 @@ function findWrongFields(data: unknown): string[] {
     else errors.push(`The plan needs a list of ${field}.`);
   };
 
-  check(data, "The plan", { name: isText, start: isText, exit: isText });
+  check(data, "The plan", {
+    name: isText,
+    waterWish: isOneOf(WATER_WISHES),
+    start: isText,
+    exit: isText,
+  });
   checkList("rooms", "Room", {
     name: isText,
     column: isWhole,

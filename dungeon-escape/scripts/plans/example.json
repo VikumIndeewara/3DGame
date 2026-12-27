@@ -1,5 +1,6 @@
 {
   "name": "The well house",
+  "waterWish": "any",
   "rooms": [
     { "name": "Porch", "column": 0, "row": 0, "wide": 1, "tall": 1, "shape": "room", "water": "none" },
     { "name": "Hall", "column": 1, "row": 0, "wide": 2, "tall": 1, "shape": "corridor", "water": "none" },

@@ -2,8 +2,9 @@ import { playtest } from "../bot/playtest";
 import type { Level } from "../rules/level";
 import { explainDifficulty, pointsOff, type Difficulty } from "./difficulty";
 import { drawPlan } from "./draw";
-import { parsePlan } from "./plan";
+import { parsePlan, type Plan } from "./plan";
 import { askForRepair, describeWish, INSTRUCTIONS } from "./prompt";
+import { explainWater, measureWater, waterPointsOff } from "./water";
 
 // The repair loop: ask the LLM for a plan, draw it, check it, let the bot play it, and send
 // every problem back until the level is right. It doesn't know which LLM is used: whoever
@@ -23,6 +24,15 @@ export interface Answer {
 
 export type AskLlm = (instructions: string, message: string) => Promise<Answer>;
 
+/** A level that can be won, and how well it fits the wish. */
+interface Candidate {
+  level: Level;
+  winPercent: number;
+  waterPercent: number;
+  /** Points that the difficulty and the amount of water are off. 0 is a perfect fit. */
+  pointsOff: number;
+}
+
 /** One answer from the LLM and what was wrong with it. */
 export interface Try {
   answer: Answer;
@@ -32,7 +42,9 @@ export interface Try {
   errors: string[];
   /** How often the average bot wins, in percent. Null if the level has errors. */
   winPercent: number | null;
-  /** Everything that was sent back, including a wrong difficulty. */
+  /** How much of the level is water, in percent. Null if the level has errors. */
+  waterPercent: number | null;
+  /** Everything that was sent back, including a wrong difficulty or amount of water. */
   problems: string[];
 }
 
@@ -40,7 +52,7 @@ export interface MadeLevel {
   level: Level;
   winPercent: number;
   /**
-   * "right": no problems left. "close": it can be won, but the difficulty is not right.
+   * "right": no problems left. "close": it can be won, but the difficulty or the water is off.
    * "saved": the LLM never made a working level, so this is one we already had.
    */
   result: "right" | "close" | "saved";
@@ -65,6 +77,8 @@ export async function makeLevel({ wish, difficulty, seed, ask, savedLevels, onTr
   const request = describeWish(wish.trim(), difficulty);
   const tries: Try[] = [];
   let message = request;
+  let best: Candidate | null = null; // a repair can also make a level worse, so keep the best
+  let waterWish: Plan["waterWish"] | null = null;
 
   while (tries.length <= MOST_REPAIRS) {
     let answer: Answer;
@@ -72,61 +86,76 @@ export async function makeLevel({ wish, difficulty, seed, ask, savedLevels, onTr
       answer = await ask(INSTRUCTIONS, message);
     } catch (error) {
       // Don't throw away a level that works because a later repair couldn't be asked for.
-      if (tries.some((attempt) => attempt.winPercent !== null)) break;
+      if (best) break;
       throw error;
     }
-    const attempt = { answer, ...judge(answer.text, difficulty, seed) };
+    const parsed = parsePlan(readJson(answer.text));
+    // The first plan decides how much water the wish means. Otherwise the LLM could "repair"
+    // the level by changing its mind about the wish.
+    if (parsed.ok) waterWish ??= parsed.plan.waterWish;
+    const { candidate, errors } =
+      parsed.ok && waterWish
+        ? drawBest(parsed.plan, difficulty, waterWish, seed)
+        : { candidate: null, errors: parsed.ok ? [] : parsed.errors };
+
+    const attempt: Try = {
+      answer,
+      level: candidate?.level ?? null,
+      errors,
+      winPercent: candidate?.winPercent ?? null,
+      waterPercent: candidate?.waterPercent ?? null,
+      problems: candidate && waterWish ? findMismatches(candidate, difficulty, waterWish) : errors,
+    };
     tries.push(attempt);
+    best = closest([best, candidate]);
     onTry?.(attempt);
     if (attempt.problems.length === 0) break;
     message = askForRepair(request, answer.text, attempt.problems);
   }
 
-  // The best try counts, not the last one: a repair can also make a level worse.
-  const working = tries.flatMap(({ level, winPercent }) => (level && winPercent !== null ? [{ level, winPercent }] : []));
-  const made = closest(working, difficulty);
-  if (made) return { ...made, result: pointsOff(made.winPercent, difficulty) === 0 ? "right" : "close", tries };
-
-  const saved = closest(savedLevels.map((level) => ({ level, winPercent: measure(level) })), difficulty);
-  if (!saved) throw new Error("The LLM made no working level, and there are no saved levels to use instead.");
-  return { ...saved, result: "saved", tries };
-}
-
-/** Checks one answer, from the cheapest test to the most expensive one. */
-function judge(text: string, difficulty: Difficulty, seed: number): Omit<Try, "answer"> {
-  const broken = (errors: string[]) => ({ level: null, errors, winPercent: null, problems: errors });
-
-  const parsed = parsePlan(readJson(text));
-  if (!parsed.ok) return broken(parsed.errors);
-
-  // One plan can be drawn in many ways, with things on other tiles. That changes the
-  // difficulty a little and costs no request, so try a few before bothering the LLM.
-  const working: { level: Level; winPercent: number }[] = [];
-  let firstErrors: string[] = [];
-  for (let i = 0; i < DRAWINGS; i++) {
-    const { level, errors } = drawPlan(parsed.plan, seed + i);
-    if (!level || errors.length > 0) {
-      if (firstErrors.length === 0) firstErrors = errors;
-      continue;
-    }
-    const winPercent = measure(level);
-    working.push({ level, winPercent });
-    if (pointsOff(winPercent, difficulty) === 0) break;
+  if (best) {
+    return { level: best.level, winPercent: best.winPercent, result: best.pointsOff === 0 ? "right" : "close", tries };
   }
-
-  const best = closest(working, difficulty);
-  if (!best) return broken(firstErrors);
-  const problem = explainDifficulty(best.winPercent, difficulty);
-  return { ...best, errors: [], problems: problem ? [problem] : [] };
+  const saved = closest(savedLevels.map((level) => measure(level, difficulty, waterWish ?? "any")));
+  if (!saved) throw new Error("The LLM made no working level, and there are no saved levels to use instead.");
+  return { level: saved.level, winPercent: saved.winPercent, result: "saved", tries };
 }
 
-function measure(level: Level): number {
-  return Math.round(playtest(level, "average", GAMES).winRate * 100);
+/**
+ * One plan can be drawn in many ways, with things on other tiles. That changes the difficulty
+ * a little and costs no request, so try a few drawings and keep the one that fits best.
+ */
+function drawBest(
+  plan: Plan,
+  difficulty: Difficulty,
+  waterWish: Plan["waterWish"],
+  seed: number,
+): { candidate: Candidate | null; errors: string[] } {
+  let candidate: Candidate | null = null;
+  let firstErrors: string[] = [];
+  for (let i = 0; i < DRAWINGS && candidate?.pointsOff !== 0; i++) {
+    const { level, errors } = drawPlan(plan, seed + i);
+    if (level && errors.length === 0) candidate = closest([candidate, measure(level, difficulty, waterWish)]);
+    else if (firstErrors.length === 0) firstErrors = errors;
+  }
+  return { candidate, errors: candidate ? [] : firstErrors };
 }
 
-function closest<T extends { winPercent: number }>(options: T[], difficulty: Difficulty): T | null {
-  const off = (option: T): number => pointsOff(option.winPercent, difficulty);
-  return options.reduce<T | null>((best, option) => (!best || off(option) < off(best) ? option : best), null);
+function measure(level: Level, difficulty: Difficulty, waterWish: Plan["waterWish"]): Candidate {
+  const winPercent = Math.round(playtest(level, "average", GAMES).winRate * 100);
+  const waterPercent = measureWater(level);
+  const off = pointsOff(winPercent, difficulty) + waterPointsOff(waterPercent, waterWish);
+  return { level, winPercent, waterPercent, pointsOff: off };
+}
+
+/** What doesn't fit the wish, although the level can be won. */
+function findMismatches(level: Candidate, difficulty: Difficulty, waterWish: Plan["waterWish"]): string[] {
+  const problems = [explainDifficulty(level.winPercent, difficulty), explainWater(level.waterPercent, waterWish)];
+  return problems.filter((problem) => problem !== null);
+}
+
+function closest(options: (Candidate | null)[]): Candidate | null {
+  return options.reduce((best, option) => (option && (!best || option.pointsOff < best.pointsOff) ? option : best), null);
 }
 
 function readJson(text: string): unknown {
