@@ -179,7 +179,7 @@ export function createBot(skill: Skill, random: Random): (state: GameState) => I
 }
 
 /** The way to the exit or, if it is still blocked, to the nearest useful key or door. */
-function findRoute(state: GameState, from: Position): Position[] {
+export function findRoute(state: GameState, from: Position): Position[] {
   const toExit = findPath(state, from, state.level.exit);
   if (toExit) return toExit;
 

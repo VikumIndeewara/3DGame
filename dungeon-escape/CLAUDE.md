@@ -10,8 +10,8 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 
 ## Current status
 
-- **Phase:** Phase 2, checker and bot. Phase 1 (the playable game) is done.
-- **Step:** random level script, built, waiting for my test. The checker and the bot are done. This is the last part of Phase 2.
+- **Phase:** Phase 3, the difficulty model. Phases 1 and 2 are done.
+- **Step:** 2, training. The dataset is made. The first XGBoost model is wrong by 13.0 points on the 1,000 test levels (always guessing the average: 23.7). Next: better features.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -64,6 +64,8 @@ npm run build    # type-check and build
 npm run check    # check that every level can be won
 npm run bot      # let the bot play every level 100 times per skill
 npm run generate -- 50   # make 50 random levels in generated/
+npm run dataset  # make the training data in data/ (about half an hour; can be resumed)
+model/.venv/Scripts/python model/train.py   # train and test the difficulty model
 ```
 
 ---
@@ -74,10 +76,13 @@ npm run generate -- 50   # make 50 random levels in generated/
 dungeon-escape/
 ├─ CLAUDE.md
 ├─ vite.config.ts      # publishes the lists of level and sound files
+├─ data/               # training data, one row per level
+├─ model/              # Python: trains the difficulty model (train.py)
 ├─ scripts/            # commands for the terminal
 │  ├─ check-levels.ts  # npm run check
 │  ├─ run-bot.ts       # npm run bot
 │  ├─ generate-levels.ts # npm run generate
+│  ├─ make-dataset.ts  # npm run dataset
 │  └─ level-files.ts   # finds and reads level files
 ├─ public/
 │  ├─ levels/          # level JSON files, played in order of file name
@@ -98,6 +103,8 @@ dungeon-escape/
    ├─ bot/             # plays levels without graphics; uses rules/ only
    │  ├─ bot.ts        # how it decides, and the three skill levels
    │  └─ playtest.ts   # plays many games and sums them up
+   ├─ difficulty/
+   │  └─ features.ts   # describes a level in numbers for the model
    ├─ generator/
    │  └─ generate.ts   # makes random levels that can be won
    ├─ render/          # everything Three.js
@@ -223,12 +230,12 @@ Starting values (tune after playing; they came from the gameplay preview where a
 
 **Phase 1 is done when:** all 3 levels are playable start to finish, and a new level works just by adding a JSON file.
 
-### Phase 2: checker and bot (now)
+### Phase 2: checker and bot (done)
 - **Checker:** proves a level can be won (ignoring monsters) by searching position + keys held + doors opened. Also validates closed walls, nothing inside walls, no monster begins where it can see the start (within its sight distance and no wall between). Returns plain-word errors.
 - **Bot:** plays a level using `rules/` with no graphics. Must be imperfect (seeded random reaction time, wrong turns, imperfect timing) with three skills: beginner, average, expert. Reports win rate, time and near misses over 100 runs.
 - **Random level script:** makes valid levels for testing and training data.
 
-### Phase 3: difficulty model (ML)
+### Phase 3: difficulty model (ML) (now)
 - Dataset: ~5,000 script-made levels (plus LLM-made ones later), labelled by the average bot's win rate.
 - Features: path length, monsters, water on route, key-to-monster distance, dead ends, how much of the route monsters can see.
 - Models: average guess → linear regression → XGBoost. Cross-validation; final test on unseen LLM-made levels.

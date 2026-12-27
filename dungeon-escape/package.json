@@ -9,6 +9,7 @@
     "check": "tsx scripts/check-levels.ts",
     "bot": "tsx scripts/run-bot.ts",
     "generate": "tsx scripts/generate-levels.ts",
+    "dataset": "tsx scripts/make-dataset.ts",
     "preview": "vite preview"
   },
   "dependencies": {

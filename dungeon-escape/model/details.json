@@ -1,0 +1,159 @@
+{
+  "features": [
+    "width",
+    "height",
+    "openTiles",
+    "waterShare",
+    "deadEndShare",
+    "doors",
+    "keys",
+    "routeLength",
+    "routeWater",
+    "routeNarrow",
+    "monsters",
+    "patrolLength",
+    "routeSeen",
+    "routeSeenSteps",
+    "monstersNearRoute",
+    "startToMonster",
+    "exitToMonster",
+    "keyToMonster",
+    "doorToMonster"
+  ],
+  "ranges": [
+    {
+      "from": 0.0,
+      "below": -0.3045503689050675,
+      "above": 0.39531829535961155
+    },
+    {
+      "from": 0.46308718621730804,
+      "below": -0.46290964818000796,
+      "above": 0.36584580731391925
+    },
+    {
+      "from": 0.65727399289608,
+      "below": -0.3117390012741089,
+      "above": 0.246801126241684
+    },
+    {
+      "from": 0.784824013710022,
+      "below": -0.20128349065780637,
+      "above": 0.17510495924949643
+    },
+    {
+      "from": 0.8573465645313263,
+      "below": -0.20270439529418943,
+      "above": 0.11918578743934631
+    },
+    {
+      "from": 0.9079227969050407,
+      "below": -0.16824127101898195,
+      "above": 0.07979358768463135
+    },
+    {
+      "from": 0.9457659423351288,
+      "below": -0.09446599793434143,
+      "above": 0.046503877639770506
+    },
+    {
+      "from": 0.9860411584377289,
+      "below": -0.020000000000000018,
+      "above": 0.007495987415313728
+    }
+  ],
+  "settings": "XGBoost depth 3 rate 0.03",
+  "cross_validation": {
+    "always the average": {
+      "mean_error": 23.52200796875,
+      "rmse": 29.60160962618313,
+      "r2": -0.00030406551152206696,
+      "right_band": 21.55
+    },
+    "linear regression": {
+      "mean_error": 13.910983337567185,
+      "rmse": 19.426306224639703,
+      "r2": 0.5691939033729876,
+      "right_band": 43.025000000000006
+    },
+    "XGBoost depth 3 rate 0.03": {
+      "mean_error": 13.117700815200806,
+      "rmse": 18.941202759742737,
+      "r2": 0.5904409885406494,
+      "right_band": 44.074999999999996
+    },
+    "XGBoost depth 3 rate 0.1": {
+      "mean_error": 13.19890022277832,
+      "rmse": 19.006846845149994,
+      "r2": 0.5875972509384155,
+      "right_band": 43.775
+    },
+    "XGBoost depth 5 rate 0.03": {
+      "mean_error": 13.272000849246979,
+      "rmse": 19.227539002895355,
+      "r2": 0.5779646635055542,
+      "right_band": 43.575
+    },
+    "XGBoost depth 5 rate 0.1": {
+      "mean_error": 13.469968736171722,
+      "rmse": 19.49605643749237,
+      "r2": 0.5660947561264038,
+      "right_band": 44.25
+    },
+    "XGBoost depth 7 rate 0.03": {
+      "mean_error": 13.438117504119873,
+      "rmse": 19.323891401290894,
+      "r2": 0.5737242698669434,
+      "right_band": 43.625
+    },
+    "XGBoost depth 7 rate 0.1": {
+      "mean_error": 13.581778109073639,
+      "rmse": 19.633688032627106,
+      "r2": 0.5599467754364014,
+      "right_band": 44.025
+    }
+  },
+  "test": {
+    "always the average": {
+      "mean_error": 23.6727575,
+      "rmse": 30.04021847561199,
+      "r2": -0.0002451082170236152,
+      "right_band": 21.099999999999998
+    },
+    "linear regression": {
+      "mean_error": 13.947378670401465,
+      "rmse": 19.69935420829446,
+      "r2": 0.5698655365156007,
+      "right_band": 44.4
+    },
+    "XGBoost depth 3 rate 0.03": {
+      "mean_error": 12.956918776035309,
+      "rmse": 19.111083447933197,
+      "r2": 0.5951716899871826,
+      "right_band": 48.0
+    }
+  },
+  "best_possible_error": 1.8238850000000002,
+  "range_coverage": 80.80000000000001,
+  "importance": {
+    "routeSeenSteps": 10.911040157079697,
+    "patrolLength": 4.827868789434433,
+    "routeLength": 1.4614668488502502,
+    "monstersNearRoute": 1.2752224504947662,
+    "routeSeen": 0.8698694407939911,
+    "keyToMonster": 0.7456089556217194,
+    "exitToMonster": 0.49057543277740473,
+    "routeWater": 0.4851852357387543,
+    "monsters": 0.4612240195274353,
+    "doorToMonster": 0.3040006756782532,
+    "deadEndShare": 0.11725947260856628,
+    "doors": 0.0635768473148346,
+    "waterShare": 0.04778027534484863,
+    "startToMonster": 0.03809526562690735,
+    "routeNarrow": 0.01626238226890564,
+    "keys": 0.015736371278762817,
+    "openTiles": 0.014714747667312622,
+    "width": 0.012496113777160645,
+    "height": 0.009538233280181885
+  }
+}
