@@ -12,8 +12,7 @@ import { step, TICK } from "./rules/step";
 /** After a long pause (such as a hidden tab), catch up by at most this many seconds. */
 const MAX_FRAME = 0.1;
 
-function startGame(levels: Level[]): void {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+function startGame(levels: Level[], renderer: THREE.WebGLRenderer): void {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   document.body.appendChild(renderer.domElement);
@@ -89,6 +88,22 @@ function startGame(levels: Level[]): void {
   });
 }
 
+/** Returns null if the browser can't show 3D graphics, for example when they are turned off. */
+function createRenderer(): THREE.WebGLRenderer | null {
+  try {
+    return new THREE.WebGLRenderer({ antialias: true });
+  } catch {
+    return null; // Three.js has already written the reason to the console
+  }
+}
+
+function showMessage(text: string): void {
+  const message = document.createElement("p");
+  message.className = "message";
+  message.textContent = text;
+  document.body.append(message);
+}
+
 /** Adding ?level=2 to the address starts at level 2, which is handy for testing. */
 function chooseFirstLevel(count: number): number {
   const wanted = Number(new URLSearchParams(window.location.search).get("level"));
@@ -96,5 +111,14 @@ function chooseFirstLevel(count: number): number {
 }
 
 const levels = await loadLevels();
-if (levels.length > 0) startGame(levels);
-else document.body.append("No level could be loaded. Press F12 and open the Console tab to see why.");
+const renderer = createRenderer();
+if (levels.length === 0) {
+  showMessage("No level could be loaded. Press F12 and open the Console tab to see why.");
+} else if (!renderer) {
+  showMessage(
+    "Your browser can't show 3D graphics right now. Restart the browser, or turn on graphics " +
+      "acceleration in its settings, and open this page again.",
+  );
+} else {
+  startGame(levels, renderer);
+}

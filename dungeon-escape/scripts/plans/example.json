@@ -1,0 +1,21 @@
+{
+  "name": "The well house",
+  "rooms": [
+    { "name": "Porch", "column": 0, "row": 0, "wide": 1, "tall": 1, "shape": "room", "water": "none" },
+    { "name": "Hall", "column": 1, "row": 0, "wide": 2, "tall": 1, "shape": "corridor", "water": "none" },
+    { "name": "Well", "column": 1, "row": 1, "wide": 1, "tall": 1, "shape": "cave", "water": "all" },
+    { "name": "Store", "column": 2, "row": 1, "wide": 1, "tall": 1, "shape": "room", "water": "none" },
+    { "name": "Gate room", "column": 3, "row": 0, "wide": 1, "tall": 2, "shape": "room", "water": "none" }
+  ],
+  "connections": [
+    { "from": "Porch", "to": "Hall", "door": "none" },
+    { "from": "Hall", "to": "Well", "door": "none" },
+    { "from": "Well", "to": "Store", "door": "none" },
+    { "from": "Store", "to": "Hall", "door": "none" },
+    { "from": "Hall", "to": "Gate room", "door": "blue" }
+  ],
+  "start": "Porch",
+  "exit": "Gate room",
+  "keys": [{ "color": "blue", "room": "Store" }],
+  "monsters": [{ "patrol": ["Store", "Well"] }]
+}

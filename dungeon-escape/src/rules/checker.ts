@@ -1,4 +1,4 @@
-import type { Level, Position } from "./level";
+import type { ColoredItem, Level, Position } from "./level";
 import { SIGHT_DISTANCE } from "./monster";
 import { findPath } from "./path";
 import { createGame, type GameState } from "./state";
@@ -10,6 +10,20 @@ import { hasClearLine } from "./tiles";
 /** Returns every problem in plain words. An empty list means the level can be won. */
 export function checkLevel(level: Level): string[] {
   return [...checkWinnable(level), ...checkMonsterStarts(level)];
+}
+
+/**
+ * Finds the doors that the player can ignore: the level can still be won when the door is
+ * replaced by a wall. Only for levels that can be won. This is not an error in every level,
+ * so checkLevel() doesn't report it.
+ */
+export function findNeedlessDoors(level: Level): ColoredItem[] {
+  return level.doors.filter((door) => {
+    const [column, row] = door.at;
+    const grid = level.grid.map((line, r) => (r === row ? line.slice(0, column) + "#" + line.slice(column + 1) : line));
+    const doors = level.doors.filter((other) => other !== door);
+    return checkWinnable({ ...level, grid, doors }).length === 0;
+  });
 }
 
 /**
