@@ -4,6 +4,8 @@ import { COLOR_HEX } from "./items";
 
 const LONGEST_SIDE = 176; // pixels on the screen
 
+export const TILE_COLORS: Record<string, string> = { "#": "#4a5c94", "~": "#1c6f9c", ".": "#3a2d28" };
+
 /** A small flat map. Monsters are left out on purpose, so the player must watch for them. */
 export function createMinimap(parent: HTMLElement): { update(state: GameState): void } {
   const canvas = document.createElement("canvas");
@@ -36,7 +38,7 @@ export function createMinimap(parent: HTMLElement): { update(state: GameState): 
 
       grid.forEach((line, row) => {
         [...line].forEach((type, column) => {
-          fillTile([column, row], type === "#" ? "#4a5c94" : type === "~" ? "#1c6f9c" : "#3a2d28");
+          fillTile([column, row], TILE_COLORS[type]);
         });
       });
       fillTile(exit, "#5dffa0");

@@ -1,11 +1,13 @@
 import { DIFFICULTIES, type Difficulty } from "../../../maker/difficulty";
 import { makeLevel } from "../../../maker/make";
+import { INSTRUCTIONS } from "../../../maker/prompt";
 import { findWishProblem } from "../../../maker/wish";
-import { createGroq } from "../../../server/groq";
+import { createGroq, LLM } from "../../../server/groq";
 import { readSavedLevels } from "../../../server/savedLevels";
+import type { NewLevel } from "../../requestLevel";
 
 // Makes a level from a wish. Send { "wish": "...", "difficulty": "easy" | "medium" | "hard" }
-// to /api/levels. The answer is the finished level, or { "error": "..." } in plain words.
+// to /api/levels. The answer is a NewLevel, with a report of every try, or { "error": "..." } in plain words.
 // It can take a minute: the LLM may need several tries.
 
 export async function POST(request: Request): Promise<Response> {
@@ -18,14 +20,15 @@ export async function POST(request: Request): Promise<Response> {
   if (problem) return fail(400, problem);
 
   try {
-    const { level, winPercent, result, tries } = await makeLevel({
+    const made = await makeLevel({
       wish,
       difficulty,
       seed: Math.floor(Math.random() * 1_000_000), // the same wish may give another level
       ask: createGroq(),
       savedLevels: readSavedLevels(),
     });
-    return Response.json({ level, winPercent, result, tries: tries.length });
+    const answer: NewLevel = { ...made, llm: { ...LLM, instructions: INSTRUCTIONS } };
+    return Response.json(answer);
   } catch (error) {
     // The details are for us, not for visitors.
     console.error("Could not make a level:", error);

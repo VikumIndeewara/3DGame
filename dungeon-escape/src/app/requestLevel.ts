@@ -1,16 +1,12 @@
 import type { Difficulty } from "../maker/difficulty";
 import type { MadeLevel } from "../maker/make";
-import { parseLevel, type Level } from "../rules/level";
+import { parseLevel } from "../rules/level";
 
 const LONGEST_WAIT = 180_000; // milliseconds; most levels take less than a minute
 
-/** A level from the server, and how well it turned out. */
-export interface NewLevel {
-  level: Level;
-  /** How often the average bot wins, in percent. */
-  winPercent: number;
-  result: MadeLevel["result"];
-  tries: number;
+/** What the server sends: a level, how it was made, and which LLM made it. */
+export interface NewLevel extends MadeLevel {
+  llm: { service: string; model: string; effort: string; instructions: string };
 }
 
 /** Sends a wish to our server. Throws an error in plain words if there is no level. */

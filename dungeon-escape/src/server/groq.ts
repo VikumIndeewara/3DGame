@@ -6,9 +6,13 @@ import { PLAN_SCHEMA } from "../maker/prompt";
 
 const ADDRESS = "https://api.groq.com/openai/v1/chat/completions";
 const MODEL = "openai/gpt-oss-120b";
+const EFFORT = "low"; // how long the model thinks before it answers
 const MOST_REQUESTS = 10; // for one level, including the ones Groq turns away
 const LONGEST_PAUSE = 65; // seconds; the free limit per minute is over by then
 const TOKENS_NEEDED = 4000; // about what one request uses
+
+/** Which LLM we use, for the report about a level. Visitors see this, so no secrets here. */
+export const LLM = { service: "Groq", model: MODEL, effort: EFFORT };
 
 /** Creates the function that makeLevel() needs. Create a new one for every level. */
 export function createGroq(): AskLlm {
@@ -32,7 +36,7 @@ export function createGroq(): AskLlm {
             { role: "system", content: instructions },
             { role: "user", content: message },
           ],
-          reasoning_effort: "low",
+          reasoning_effort: EFFORT,
           max_completion_tokens: 4000,
           response_format: { type: "json_schema", json_schema: { name: "plan", strict: true, schema: PLAN_SCHEMA } },
         }),

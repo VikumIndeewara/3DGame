@@ -4,6 +4,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { DIFFICULTIES, type Difficulty } from "../maker/difficulty";
 import { findWishProblem, LONGEST_WISH } from "../maker/wish";
 import type { Level } from "../rules/level";
+import { LevelReport } from "./LevelReport";
 import { requestLevel, type NewLevel } from "./requestLevel";
 
 interface Props {
@@ -81,6 +82,7 @@ export function StartScreen({ onPlay, onPlayReadyMade }: Props) {
       </div>
       {isWaiting && <Seconds />}
       {made && <button onClick={() => onPlay(made.level)}>Play it</button>}
+      {made && <LevelReport made={made} />}
 
       <button className="start-second" disabled={isWaiting} onClick={onPlayReadyMade}>
         Play the ready-made levels
@@ -103,6 +105,6 @@ function Seconds() {
 function describe({ result, tries, winPercent }: NewLevel): string {
   const bot = `The test bot wins ${winPercent}% of its games.`;
   if (result === "saved") return `The AI didn't manage a working dungeon this time, so this is a ready-made one. ${bot}`;
-  const made = `Made in ${tries} ${tries === 1 ? "try" : "tries"}. ${bot}`;
+  const made = `Made in ${tries.length} ${tries.length === 1 ? "try" : "tries"}. ${bot}`;
   return result === "right" ? made : `${made} The difficulty or the amount of water isn't quite what you asked for.`;
 }

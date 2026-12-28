@@ -35,6 +35,8 @@ interface Candidate {
 
 /** One answer from the LLM and what was wrong with it. */
 export interface Try {
+  /** What we asked. After the first try, it holds the last plan and its problems. */
+  message: string;
   answer: Answer;
   /** Null if the plan has errors. */
   level: Level | null;
@@ -57,6 +59,8 @@ export interface MadeLevel {
    */
   result: "right" | "close" | "saved";
   tries: Try[];
+  /** Which try the level comes from, counted from 0. Null for a saved level. */
+  usedTry: number | null;
 }
 
 export interface Request {
@@ -99,6 +103,7 @@ export async function makeLevel({ wish, difficulty, seed, ask, savedLevels, onTr
         : { candidate: null, errors: parsed.ok ? [] : parsed.errors };
 
     const attempt: Try = {
+      message,
       answer,
       level: candidate?.level ?? null,
       errors,
@@ -114,11 +119,13 @@ export async function makeLevel({ wish, difficulty, seed, ask, savedLevels, onTr
   }
 
   if (best) {
-    return { level: best.level, winPercent: best.winPercent, result: best.pointsOff === 0 ? "right" : "close", tries };
+    const { level, winPercent } = best;
+    const usedTry = tries.findIndex((attempt) => attempt.level === level);
+    return { level, winPercent, result: best.pointsOff === 0 ? "right" : "close", tries, usedTry };
   }
   const saved = closest(savedLevels.map((level) => measure(level, difficulty, waterWish ?? "any")));
   if (!saved) throw new Error("The LLM made no working level, and there are no saved levels to use instead.");
-  return { level: saved.level, winPercent: saved.winPercent, result: "saved", tries };
+  return { level: saved.level, winPercent: saved.winPercent, result: "saved", tries, usedTry: null };
 }
 
 /**

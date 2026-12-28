@@ -18,3 +18,15 @@ canvas { display: block; }
 .start .start-second { display: block; margin-top: 28px; background: none; color: #ffc83d; }
 .start :focus-visible { outline: 3px solid #f3ead8; outline-offset: 2px; }
 .start-error { color: #ff8a7a; }
+
+/* How a level was made */
+.report { margin: 24px 0; padding: 12px 18px; border: 2px solid #4a5c94; border-radius: 8px; font-size: 16px; }
+.report summary { cursor: pointer; font-weight: 600; }
+.report ol { margin: 0; padding: 0; list-style: none; }
+.report ol > li { padding: 4px 0 16px; border-top: 1px solid #4a5c94; }
+.report h3 { margin: 12px 0; color: #ffc83d; }
+.report details { margin: 8px 0; }
+.report details summary { font-weight: 400; }
+.report pre { max-height: 320px; overflow: auto; margin: 8px 0; padding: 12px; border-radius: 6px; background: #141b33; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-small { font-size: 14px; opacity: 0.8; }
+.level-map { display: block; width: 100%; max-height: 300px; }
