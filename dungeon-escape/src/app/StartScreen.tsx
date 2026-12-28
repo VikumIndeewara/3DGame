@@ -4,16 +4,20 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { DIFFICULTIES, type Difficulty } from "../maker/difficulty";
 import { findWishProblem, LONGEST_WISH } from "../maker/wish";
 import type { Level } from "../rules/level";
+import { LevelButtons } from "./LevelButtons";
 import { LevelReport } from "./LevelReport";
 import { requestLevel, type NewLevel } from "./requestLevel";
 
 interface Props {
+  /** From a shared link, or the last new level that was played. */
+  lastLevel: Level | null;
+  isLinkBroken: boolean;
   onPlay: (level: Level) => void;
   onPlayReadyMade: () => void;
 }
 
 /** The first thing a visitor sees: describe a dungeon, wait for it, and play it. */
-export function StartScreen({ onPlay, onPlayReadyMade }: Props) {
+export function StartScreen({ lastLevel, isLinkBroken, onPlay, onPlayReadyMade }: Props) {
   const [wish, setWish] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [isWaiting, setIsWaiting] = useState(false);
@@ -40,6 +44,15 @@ export function StartScreen({ onPlay, onPlayReadyMade }: Props) {
     <main className="start">
       <h1>Dungeon Escape</h1>
       <p>Describe a dungeon. An AI designs it, and a bot plays it to check that you can escape.</p>
+
+      {isLinkBroken && <p className="start-error">This link is broken or not complete. Ask for a new one, or make your own dungeon.</p>}
+      {lastLevel && !made && (
+        <section>
+          <h2>{lastLevel.name}</h2>
+          <p>This dungeon is ready to play.</p>
+          <LevelButtons level={lastLevel} onPlay={onPlay} />
+        </section>
+      )}
 
       <form onSubmit={makeLevel}>
         <label htmlFor="wish">Your dungeon</label>
@@ -81,10 +94,10 @@ export function StartScreen({ onPlay, onPlayReadyMade }: Props) {
         )}
       </div>
       {isWaiting && <Seconds />}
-      {made && <button onClick={() => onPlay(made.level)}>Play it</button>}
+      {made && <LevelButtons level={made.level} onPlay={onPlay} />}
       {made && <LevelReport made={made} />}
 
-      <button className="start-second" disabled={isWaiting} onClick={onPlayReadyMade}>
+      <button className="start-second start-ready-made" disabled={isWaiting} onClick={onPlayReadyMade}>
         Play the ready-made levels
       </button>
     </main>

@@ -15,7 +15,10 @@ canvas { display: block; }
 .start button { padding: 10px 24px; border: 2px solid #ffc83d; border-radius: 8px; background: #ffc83d; color: #20160a; font: 600 18px/1.4 system-ui, sans-serif; cursor: pointer; }
 .start button:hover { background: #ffd970; }
 .start button:disabled { opacity: 0.5; cursor: default; }
-.start .start-second { display: block; margin-top: 28px; background: none; color: #ffc83d; }
+.start .start-second { background: none; color: #ffc83d; }
+.start .start-ready-made { display: block; margin-top: 28px; }
+.start-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.start .start-link { box-sizing: border-box; width: 100%; margin: 12px 0 0; padding: 8px; }
 .start :focus-visible { outline: 3px solid #f3ead8; outline-offset: 2px; }
 .start-error { color: #ff8a7a; }
 
