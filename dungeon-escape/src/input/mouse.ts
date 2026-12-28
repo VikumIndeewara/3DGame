@@ -19,7 +19,7 @@ export interface MouseLook {
 }
 
 /** Click the canvas to look around with the mouse; press Esc to get the cursor back. */
-export function createMouseLook(canvas: HTMLCanvasElement): MouseLook {
+export function createMouseLook(canvas: HTMLCanvasElement, stopped: AbortSignal): MouseLook {
   const look: Look = { yaw: 0, pitch: 0.6 };
 
   function capture(): void {
@@ -28,11 +28,12 @@ export function createMouseLook(canvas: HTMLCanvasElement): MouseLook {
   }
   canvas.addEventListener("click", capture);
 
-  document.addEventListener("mousemove", (event) => {
+  function turn(event: MouseEvent): void {
     if (document.pointerLockElement !== canvas) return;
     look.yaw -= event.movementX * SENSITIVITY;
     look.pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, look.pitch + event.movementY * SENSITIVITY));
-  });
+  }
+  document.addEventListener("mousemove", turn, { signal: stopped });
 
   return { look, capture, release: () => document.exitPointerLock() };
 }

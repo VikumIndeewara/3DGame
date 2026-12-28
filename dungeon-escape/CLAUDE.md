@@ -13,6 +13,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 - **Phase:** Phase 4, the LLM level maker. Phases 1 to 3 are done.
 - **Step:** 2, the repair loop, done and tested. A patrol may lead through a locked door: the monster skips those rooms until the player opens the door (built). The amount of water is checked against the wish too (built, waiting for my test): the LLM says how much the wish means, our code measures the map. `npm run make` sends a wish to Groq's `gpt-oss-120b`, draws the plan, lets the bot play it and sends problems back, at most 3 times. Step 1 (drawing plans) is done; level 4 is the first level designed by an LLM. Early test with 5 prompts: 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3.
 - **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase.
+- **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again (built, waiting for my test). Next: the server part in Next.js (send a wish, get a level back), then the wish box, then the limits.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -48,20 +49,21 @@ I'm a student building this to learn, and I need to understand every part I ship
 
 | Part | Technology |
 | --- | --- |
-| Game (Phase 1) | Vite + TypeScript + Three.js |
+| Game | TypeScript + Three.js |
 | Rules, checker, bot | TypeScript (browser and Node) |
-| Later: website | Next.js page hosting the game |
-| Later: API | Python + FastAPI |
-| Later: difficulty model | scikit-learn, XGBoost |
-| Later: level maker | An LLM API with structured output |
+| Website and server | Next.js: shows the game, will run the level maker and its limits |
+| Difficulty model | Python: scikit-learn, XGBoost |
+| Level maker | An LLM API with structured output (Groq, `gpt-oss-120b`) |
+| Later: model API | Python + FastAPI, only for the difficulty model |
 | Later: database | PostgreSQL |
 | Later: deployment | Docker |
 
 Commands:
 
 ```bash
-npm run dev      # start the dev server
-npm run build    # type-check and build
+npm run dev      # start the dev server on localhost:3000
+npm run build    # type-check and build the finished website
+npm run preview  # start the finished website (after npm run build)
 npm run check    # check that every level can be won
 npm run bot      # let the bot play every level 100 times per skill
 npm run generate -- 50   # make 50 random levels in generated/
@@ -79,7 +81,6 @@ model/.venv/Scripts/python model/train.py   # train and test the difficulty mode
 ```
 dungeon-escape/
 ├─ CLAUDE.md
-├─ vite.config.ts      # publishes the lists of level and sound files
 ├─ data/               # training data, one row per level
 ├─ model/              # Python: trains the difficulty model (train.py)
 ├─ scripts/            # commands for the terminal
@@ -97,7 +98,14 @@ dungeon-escape/
 │  ├─ levels/          # level JSON files, played in order of file name
 │  └─ sounds/          # optional custom sounds, see its README.md
 └─ src/
-   ├─ main.ts          # starts the game, connects rules + render + input + audio
+   ├─ app/             # the website (Next.js)
+   │  ├─ layout.tsx    # the frame around every page (styles in global.css)
+   │  ├─ page.tsx      # the home page
+   │  ├─ Game.tsx      # starts the game in the browser and stops it again
+   │  ├─ levels/index.json/route.ts # the list of level files
+   │  └─ sounds/index.json/route.ts # the list of sound files
+   ├─ listFiles.ts     # lists the files in a public folder; server only
+   ├─ main.ts          # startGame(): connects rules + render + input + audio
    ├─ loadLevels.ts    # fetches and checks every level file
    ├─ rules/           # PURE game logic, no Three.js, no DOM
    │  ├─ level.ts      # level types, parseLevel(), validation

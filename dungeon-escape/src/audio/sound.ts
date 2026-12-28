@@ -23,7 +23,8 @@ export interface Sound {
   toggle(): boolean;
 }
 
-export function createSound(): Sound {
+/** Plays the sounds and music until the game is stopped. */
+export function createSound(stopped: AbortSignal): Sound {
   let audio: AudioContext | null = null;
   let master: GainNode | null = null;
   let noiseBuffer: AudioBuffer | null = null;
@@ -79,8 +80,9 @@ export function createSound(): Sound {
     music = "file";
     playFile(sound, MUSIC_FILE_VOLUME, true);
   }
-  window.addEventListener("keydown", start);
-  window.addEventListener("pointerdown", start);
+  window.addEventListener("keydown", start, { signal: stopped });
+  window.addEventListener("pointerdown", start, { signal: stopped });
+  stopped.addEventListener("abort", () => void audio?.close());
 
   /** A volume curve: quickly up, then fading to silence. Without it, sounds would click. */
   function fade(at: number, attack: number, length: number, volume: number): GainNode {

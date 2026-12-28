@@ -12,14 +12,45 @@ import { step, TICK } from "./rules/step";
 /** After a long pause (such as a hidden tab), catch up by at most this many seconds. */
 const MAX_FRAME = 0.1;
 
-function startGame(levels: Level[], renderer: THREE.WebGLRenderer): void {
+/**
+ * Loads the levels and starts the game. Returns a function that stops it and removes
+ * everything it added to the page.
+ */
+export function startGame(): () => void {
+  // One signal for "the game is over": everything that has to be cleaned up listens to it.
+  const stop = new AbortController();
+  void loadAndPlay(stop.signal);
+  return () => stop.abort();
+}
+
+async function loadAndPlay(stopped: AbortSignal): Promise<void> {
+  const levels = await loadLevels();
+  if (stopped.aborted) return; // stopped before the levels were there
+
+  if (levels.length === 0) {
+    showMessage("No level could be loaded. Press F12 and open the Console tab to see why.", stopped);
+    return;
+  }
+  const renderer = createRenderer();
+  if (!renderer) {
+    showMessage(
+      "Your browser can't show 3D graphics right now. Restart the browser, or turn on graphics " +
+        "acceleration in its settings, and open this page again.",
+      stopped,
+    );
+    return;
+  }
+  play(levels, renderer, stopped);
+}
+
+function play(levels: Level[], renderer: THREE.WebGLRenderer, stopped: AbortSignal): void {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   document.body.appendChild(renderer.domElement);
 
-  const keyboard = createKeyboard();
-  const mouse = createMouseLook(renderer.domElement);
-  const sound = createSound();
+  const keyboard = createKeyboard(stopped);
+  const mouse = createMouseLook(renderer.domElement, stopped);
+  const sound = createSound(stopped);
   const hud = createHud({ onRestart: restart, onNext: nextLevel });
 
   let levelIndex = chooseFirstLevel(levels.length);
@@ -34,7 +65,7 @@ function startGame(levels: Level[], renderer: THREE.WebGLRenderer): void {
     view.camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   }
-  window.addEventListener("resize", fitToWindow);
+  window.addEventListener("resize", fitToWindow, { signal: stopped });
 
   function showLevel(): void {
     const isLast = levelIndex === levels.length - 1;
@@ -60,11 +91,15 @@ function startGame(levels: Level[], renderer: THREE.WebGLRenderer): void {
     restart();
   }
 
-  window.addEventListener("keydown", (event) => {
-    if (event.code === "KeyR") restart();
-    if (event.code === "KeyN") nextLevel();
-    if (event.code === "KeyM" && !event.repeat) hud.setSound(sound.toggle());
-  });
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.code === "KeyR") restart();
+      if (event.code === "KeyN") nextLevel();
+      if (event.code === "KeyM" && !event.repeat) hud.setSound(sound.toggle());
+    },
+    { signal: stopped },
+  );
 
   renderer.setAnimationLoop((milliseconds) => {
     const time = milliseconds / 1000;
@@ -86,6 +121,15 @@ function startGame(levels: Level[], renderer: THREE.WebGLRenderer): void {
     hud.update(current);
     renderer.render(view.scene, view.camera);
   });
+
+  stopped.addEventListener("abort", () => {
+    renderer.setAnimationLoop(null);
+    hud.remove();
+    renderer.domElement.remove();
+    view.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss(); // browsers allow only a few 3D canvases at a time
+  });
 }
 
 /** Returns null if the browser can't show 3D graphics, for example when they are turned off. */
@@ -97,28 +141,16 @@ function createRenderer(): THREE.WebGLRenderer | null {
   }
 }
 
-function showMessage(text: string): void {
+function showMessage(text: string, stopped: AbortSignal): void {
   const message = document.createElement("p");
   message.className = "message";
   message.textContent = text;
   document.body.append(message);
+  stopped.addEventListener("abort", () => message.remove());
 }
 
 /** Adding ?level=2 to the address starts at level 2, which is handy for testing. */
 function chooseFirstLevel(count: number): number {
   const wanted = Number(new URLSearchParams(window.location.search).get("level"));
   return Number.isInteger(wanted) && wanted >= 1 && wanted <= count ? wanted - 1 : 0;
-}
-
-const levels = await loadLevels();
-const renderer = createRenderer();
-if (levels.length === 0) {
-  showMessage("No level could be loaded. Press F12 and open the Console tab to see why.");
-} else if (!renderer) {
-  showMessage(
-    "Your browser can't show 3D graphics right now. Restart the browser, or turn on graphics " +
-      "acceleration in its settings, and open this page again.",
-  );
-} else {
-  startGame(levels, renderer);
 }

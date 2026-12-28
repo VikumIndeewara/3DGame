@@ -29,6 +29,7 @@ export async function loadCustomSounds(
       .then((data) => audio.decodeAudioData(data))
       .then((sound) => onLoaded(name, sound))
       .catch(() => {
+        if (audio.state === "closed") return; // the game was stopped, so nothing is wrong
         console.error(`Could not play public/sounds/${file}. Using the built-in sound instead.`);
         onFailed(name);
       });

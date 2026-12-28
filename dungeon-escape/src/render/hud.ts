@@ -10,6 +10,8 @@ export interface Hud {
   setLevel(title: string, isLast: boolean): void;
   setSound(isOn: boolean): void;
   update(state: GameState): void;
+  /** Takes everything off the screen again. */
+  remove(): void;
 }
 
 export function createHud(actions: { onRestart: () => void; onNext: () => void }): Hud {
@@ -90,6 +92,7 @@ export function createHud(actions: { onRestart: () => void; onNext: () => void }
       if (promptText.textContent !== text) promptText.textContent = text;
       progress.style.transform = `scaleX(${(state.unlocking?.seconds ?? 0) / UNLOCK_TIME})`;
     },
+    remove: () => root.remove(),
   };
 }
 
