@@ -14,6 +14,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 - **Step:** 2, the repair loop, done and tested. A patrol may lead through a locked door: the monster skips those rooms until the player opens the door (built). The amount of water is checked against the wish too (built, waiting for my test): the LLM says how much the wish means, our code measures the map. `npm run make` sends a wish to Groq's `gpt-oss-120b`, draws the plan, lets the bot play it and sends problems back, at most 3 times. Step 1 (drawing plans) is done; level 4 is the first level designed by an LLM. Early test with 5 prompts: 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3.
 - **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase.
 - **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again. The server part, `/api/levels`, takes a wish and sends back a finished level. The start screen has a wish box, and the panel "How this level was made" shows every try, the prompt and the LLM's details (built, waiting for my test). There are no limits per visitor yet, so it must not go online. Kept for later: the limits, and the final exam of the difficulty model.
+- **100-wish test:** the wishes and `npm run evaluate` are ready, but it has not started. Once it starts, do not change `scripts/wishes.json`, the prompt or the model until it is done.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -69,6 +70,8 @@ npm run bot      # let the bot play every level 100 times per skill
 npm run generate -- 50   # make 50 random levels in generated/
 npm run plan -- my-plan.json   # draw a plan of rooms as a level and check it
 npm run make -- "a flooded cave with two monsters" hard   # let the LLM make a level (needs GROQ_API_KEY in .env)
+npm run evaluate # the 100-wish test; run it again each day until all wishes are done
+npm run evaluate -- report   # only show the results so far
 npm run dataset  # make the training data in data/ (about half an hour; can be resumed)
 npm run dataset -- refresh   # after changing features.ts: measure again, keep the win rates
 model/.venv/Scripts/python model/train.py   # train and test the difficulty model
@@ -81,7 +84,7 @@ model/.venv/Scripts/python model/train.py   # train and test the difficulty mode
 ```
 dungeon-escape/
 ├─ CLAUDE.md
-├─ data/               # training data, one row per level
+├─ data/               # training data, and evaluation.jsonl with the 100-wish test
 ├─ model/              # Python: trains the difficulty model (train.py)
 ├─ scripts/            # commands for the terminal
 │  ├─ check-levels.ts  # npm run check
@@ -90,6 +93,9 @@ dungeon-escape/
 │  ├─ make-dataset.ts  # npm run dataset
 │  ├─ draw-plan.ts     # npm run plan
 │  ├─ make-level.ts    # npm run make
+│  ├─ evaluate.ts      # npm run evaluate, the 100-wish test
+│  ├─ evaluation-report.ts # prints its results
+│  ├─ wishes.json      # the 100 wishes, and what each one clearly asks for
 │  ├─ show-map.ts      # prints a level in the terminal
 │  ├─ plans/           # an example plan
 │  └─ level-files.ts   # finds and reads level files

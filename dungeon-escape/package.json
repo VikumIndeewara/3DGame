@@ -11,6 +11,7 @@
     "generate": "tsx scripts/generate-levels.ts",
     "plan": "tsx scripts/draw-plan.ts",
     "make": "tsx --env-file-if-exists=.env scripts/make-level.ts",
+    "evaluate": "tsx --env-file-if-exists=.env scripts/evaluate.ts",
     "dataset": "tsx scripts/make-dataset.ts",
     "preview": "next start"
   },

@@ -14,16 +14,22 @@ const TOKENS_NEEDED = 4000; // about what one request uses
 /** Which LLM we use, for the report about a level. Visitors see this, so no secrets here. */
 export const LLM = { service: "Groq", model: MODEL, effort: EFFORT };
 
-/** Creates the function that makeLevel() needs. Create a new one for every level. */
-export function createGroq(): AskLlm {
+// The limit per minute counts for all levels together, so they share this time.
+let readyAt = 0; // when the next request may be sent, in milliseconds
+
+/**
+ * Creates the function that makeLevel() needs. Create a new one for every level. Calls
+ * `onRequest` after each request, with how many Groq still allows today if it says so.
+ */
+export function createGroq(onRequest?: (requestsLeft: number | null) => void): AskLlm {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error("GROQ_API_KEY is missing. Add it to the .env file.");
   let requests = 0;
-  let pause = 0; // seconds to wait before the next request
 
   return async (instructions, message) => {
     while (requests < MOST_REQUESTS) {
-      if (pause > 0) await new Promise((done) => setTimeout(done, pause * 1000));
+      const pause = readyAt - Date.now();
+      if (pause > 0) await new Promise((done) => setTimeout(done, pause));
       requests++;
       const started = Date.now();
       const response = await fetch(ADDRESS, {
@@ -42,8 +48,11 @@ export function createGroq(): AskLlm {
         }),
       });
 
+      const left = response.headers.get("x-ratelimit-remaining-requests");
+      onRequest?.(left === null ? null : Number(left));
+
       if (response.ok) {
-        pause = pauseForTokens(response);
+        readyAt = Date.now() + pauseForTokens(response) * 1000;
         const data = await response.json();
         return {
           text: data.choices[0].message.content ?? "",
@@ -61,7 +70,7 @@ export function createGroq(): AskLlm {
       const seconds = pauseAfterError(response);
       if (seconds === null) throw new Error(`Groq answered with error ${response.status}: ${problem.slice(0, 300)}`);
       console.log(`  (Groq is busy or the limit per minute is reached, waiting ${seconds} s)`);
-      pause = seconds;
+      readyAt = Date.now() + seconds * 1000;
     }
     throw new Error("Groq turned away too many requests. Try again later.");
   };
