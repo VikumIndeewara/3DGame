@@ -4,15 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && tsc --noEmit -p scripts && vite build",
+    "dev": "next dev",
+    "build": "tsc --noEmit -p scripts && next build",
     "check": "tsx scripts/check-levels.ts",
     "bot": "tsx scripts/run-bot.ts",
     "generate": "tsx scripts/generate-levels.ts",
     "plan": "tsx scripts/draw-plan.ts",
     "make": "tsx --env-file-if-exists=.env scripts/make-level.ts",
     "dataset": "tsx scripts/make-dataset.ts",
-    "preview": "vite preview"
+    "preview": "next start"
   },
   "dependencies": {
     "next": "^16.5.3",
