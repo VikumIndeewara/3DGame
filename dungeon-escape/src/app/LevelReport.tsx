@@ -4,7 +4,7 @@ import type { NewLevel } from "./requestLevel";
 
 /** Shows how a level was made: every try, its problems, and everything the LLM was told. */
 export function LevelReport({ made }: { made: NewLevel }) {
-  const { tries, usedTry, llm } = made;
+  const { guess, tries, usedTry, llm, winPercent } = made;
   const seconds = tries.reduce((sum, { answer }) => sum + answer.seconds, 0);
   const tokens = tries.reduce((sum, { answer }) => sum + answer.tokensIn + answer.tokensOut, 0);
 
@@ -15,6 +15,12 @@ export function LevelReport({ made }: { made: NewLevel }) {
         Model: {llm.model} at {llm.service}, with {llm.effort} reasoning effort. Its answers took {seconds.toFixed(1)} s
         in total and used {tokens.toLocaleString("en")} tokens (pieces of words).
       </p>
+      {guess && (
+        <p>
+          Our own difficulty model only looks at the map. It guessed that the test bot wins {guess.winPercent}% of its
+          games, probably between {guess.from}% and {guess.to}%. The bot then really won {winPercent}%.
+        </p>
+      )}
       <p>On the maps: white dot = start, green square = exit, other dots = keys, other squares = doors, M = monster.</p>
       <ol>
         {tries.map((attempt, i) => (

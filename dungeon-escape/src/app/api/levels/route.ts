@@ -2,6 +2,7 @@ import { DIFFICULTIES, type Difficulty } from "../../../maker/difficulty";
 import { makeLevel } from "../../../maker/make";
 import { INSTRUCTIONS } from "../../../maker/prompt";
 import { findWishProblem } from "../../../maker/wish";
+import { guessDifficulty } from "../../../server/difficultyModel";
 import { createGroq, LLM } from "../../../server/groq";
 import { readSavedLevels } from "../../../server/savedLevels";
 import type { NewLevel } from "../../requestLevel";
@@ -27,7 +28,7 @@ export async function POST(request: Request): Promise<Response> {
       ask: createGroq(),
       savedLevels: readSavedLevels(),
     });
-    const answer: NewLevel = { ...made, llm: { ...LLM, instructions: INSTRUCTIONS } };
+    const answer: NewLevel = { ...made, guess: guessDifficulty(made.level), llm: { ...LLM, instructions: INSTRUCTIONS } };
     return Response.json(answer);
   } catch (error) {
     // The details are for us, not for visitors.

@@ -12,7 +12,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 
 - **Phase:** Phase 4, the LLM level maker. Phases 1 to 3 are done.
 - **Step:** 2, the repair loop, done and tested. A patrol may lead through a locked door: the monster skips those rooms until the player opens the door (built). The amount of water is checked against the wish too (built, waiting for my test): the LLM says how much the wish means, our code measures the map. `npm run make` sends a wish to Groq's `gpt-oss-120b`, draws the plan, lets the bot play it and sends problems back, at most 3 times. Step 1 (drawing plans) is done; level 4 is the first level designed by an LLM. Early test with 5 prompts: 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3.
-- **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase.
+- **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase. Python trains it; the website uses it in TypeScript (`predict.ts`) and shows its guess next to the bot's result (built, waiting for my test). The bot decides, not the model.
 - **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again. The server part, `/api/levels`, takes a wish and sends back a finished level. The start screen has a wish box, and the panel "How this level was made" shows every try, the prompt and the LLM's details (built, waiting for my test). A new level can be shared with a link that holds the whole level, so there is no database (built, waiting for my test). There are no limits per visitor yet, so it must not go online. Kept for later: the limits, and the final exam of the difficulty model.
 - **100-wish test:** the wishes and `npm run evaluate` are ready, but it has not started. Once it starts, do not change `scripts/wishes.json`, the prompt or the model until it is done.
 - Keep this section up to date: when a step is finished and tested, update it.
@@ -53,9 +53,8 @@ I'm a student building this to learn, and I need to understand every part I ship
 | Game | TypeScript + Three.js |
 | Rules, checker, bot | TypeScript (browser and Node) |
 | Website and server | Next.js: shows the game, will run the level maker and its limits |
-| Difficulty model | Python: scikit-learn, XGBoost |
+| Difficulty model | Trained in Python (scikit-learn, XGBoost), used in TypeScript |
 | Level maker | An LLM API with structured output (Groq, `gpt-oss-120b`) |
-| Later: model API | Python + FastAPI, only for the difficulty model |
 | Later: database | PostgreSQL |
 | Later: deployment | Docker |
 
@@ -118,6 +117,7 @@ dungeon-escape/
    │  ├─ levels/index.json/route.ts # the list of level files
    │  └─ sounds/index.json/route.ts # the list of sound files
    ├─ server/          # runs on the server only, never in the browser
+   │  ├─ difficultyModel.ts # reads the trained model
    │  ├─ groq.ts       # asks the LLM; the only file that reads the secret key
    │  └─ savedLevels.ts # reads public/levels, to fall back on if the LLM fails
    ├─ listFiles.ts     # lists the files in a public folder; server only
@@ -138,6 +138,7 @@ dungeon-escape/
    │  └─ playtest.ts   # plays many games and sums them up
    ├─ difficulty/
    │  ├─ features.ts   # describes a level in numbers for the model
+   │  ├─ predict.ts    # guesses the win rate with the trained model
    │  ├─ route.ts      # the whole way through a level
    │  └─ timedWalk.ts  # walks the route past the patrolling monsters
    ├─ maker/           # turns a wish into a level; no secret key in here

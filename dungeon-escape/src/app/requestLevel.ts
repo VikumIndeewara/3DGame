@@ -1,3 +1,4 @@
+import type { Guess } from "../difficulty/predict";
 import type { Difficulty } from "../maker/difficulty";
 import type { MadeLevel } from "../maker/make";
 import { parseLevel } from "../rules/level";
@@ -6,6 +7,8 @@ const LONGEST_WAIT = 180_000; // milliseconds; most levels take less than a minu
 
 /** What the server sends: a level, how it was made, and which LLM made it. */
 export interface NewLevel extends MadeLevel {
+  /** What our difficulty model expects, without playing the level. Null if it can't be used. */
+  guess: Guess | null;
   llm: { service: string; model: string; effort: string; instructions: string };
 }
 
