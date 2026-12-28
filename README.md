@@ -2,11 +2,15 @@
 
 A 3D browser game that builds its own levels. You describe a dungeon in plain words, an AI designs it, and the system checks, playtests and repairs the level before you play it.
 
+![The start screen: a bot plays a dungeon in 3D next to the menu](dungeon-escape/screenshots/start-screen.png)
+
 **The idea behind it:** an AI often designs levels that can't be won. Automatic checking and repair can make its answers reliable, and the improvement can be measured.
 
 ## The game
 
 Collect the keys, unlock the doors and reach the exit before the monsters get you.
+
+![The explorer carries a lantern through a dungeon while a red monster notices them](dungeon-escape/screenshots/gameplay.png)
 
 - **Six ready-made levels**, two each for easy, medium and hard, all designed by the AI
 - **Custom levels:** describe a dungeon and choose how hard it should be

@@ -100,6 +100,7 @@ dungeon-escape/
 │  ├─ show-map.ts      # prints a level in the terminal
 │  ├─ plans/           # an example plan
 │  └─ level-files.ts   # finds and reads level files
+├─ screenshots/        # pictures for the README
 ├─ public/
 │  ├─ levels/          # level JSON files, played in order of file name
 │  └─ sounds/          # optional custom sounds, see its README.md
