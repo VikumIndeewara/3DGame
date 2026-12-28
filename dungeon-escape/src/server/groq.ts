@@ -1,8 +1,8 @@
-import type { AskLlm } from "../src/maker/make";
-import { PLAN_SCHEMA } from "../src/maker/prompt";
+import type { AskLlm } from "../maker/make";
+import { PLAN_SCHEMA } from "../maker/prompt";
 
-// Asks a language model at Groq. This file reads the secret key, so nothing in src/ may use
-// it: everything in src/ can end up in the browser, where anyone can read it.
+// Asks a language model at Groq. This is the only file that reads the secret key. Like all of
+// src/server/, it runs on the server only: never import it from code that runs in the browser.
 
 const ADDRESS = "https://api.groq.com/openai/v1/chat/completions";
 const MODEL = "openai/gpt-oss-120b";

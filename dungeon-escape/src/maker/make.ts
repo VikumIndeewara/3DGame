@@ -70,9 +70,16 @@ export interface Request {
   onTry?: (attempt: Try) => void;
 }
 
+/** Says what is wrong with a wish, before it costs a request. Returns null if it is fine. */
+export function findWishProblem(wish: string): string | null {
+  if (wish.trim() === "") return "Describe the dungeon you want.";
+  if (wish.length > LONGEST_WISH) return `Use at most ${LONGEST_WISH} characters to describe the dungeon.`;
+  return null;
+}
+
 export async function makeLevel({ wish, difficulty, seed, ask, savedLevels, onTry }: Request): Promise<MadeLevel> {
-  if (wish.trim() === "") throw new Error("Describe the dungeon you want.");
-  if (wish.length > LONGEST_WISH) throw new Error(`Use at most ${LONGEST_WISH} characters to describe the dungeon.`);
+  const problem = findWishProblem(wish);
+  if (problem) throw new Error(problem);
 
   const request = describeWish(wish.trim(), difficulty);
   const tries: Try[] = [];

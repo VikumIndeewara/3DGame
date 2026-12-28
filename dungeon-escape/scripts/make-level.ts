@@ -2,9 +2,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { DIFFICULTIES, type Difficulty } from "../src/maker/difficulty";
 import { makeLevel, type Try } from "../src/maker/make";
 import { measureWater } from "../src/maker/water";
-import { parseLevel, type Level } from "../src/rules/level";
-import { createGroq } from "./groq";
-import { filesIn, readJson } from "./level-files";
+import { createGroq } from "../src/server/groq";
+import { readSavedLevels } from "../src/server/savedLevels";
 import { showMap } from "./show-map";
 
 // Lets the LLM make a level from a wish:
@@ -29,7 +28,7 @@ async function make(difficulty: Difficulty): Promise<void> {
     difficulty,
     seed: Number(seed),
     ask: createGroq(),
-    savedLevels: loadSavedLevels(),
+    savedLevels: readSavedLevels(),
     onTry: (attempt) => showTry(++count, attempt),
   });
 
@@ -53,13 +52,6 @@ function showTry(number: number, { answer, winPercent, waterPercent, problems }:
   const bot = winPercent === null ? "can't be played" : `bot wins ${winPercent}%, ${waterPercent}% water`;
   console.log(`Try ${number}: ${bot}, ${answer.seconds.toFixed(1)} s, ${answer.tokensIn + answer.tokensOut} tokens`);
   for (const problem of problems) console.log(`  - ${problem}`);
-}
-
-function loadSavedLevels(): Level[] {
-  return filesIn("public/levels").flatMap((file) => {
-    const result = parseLevel(readJson(file));
-    return result.ok ? [result.level] : [];
-  });
 }
 
 function fail(message: string): void {
