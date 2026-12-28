@@ -21,6 +21,11 @@ export function pointsOff(winPercent: number, difficulty: Difficulty): number {
   return pointsOutside(winPercent, BANDS[difficulty]);
 }
 
+/** The difficulty whose band is closest to this win rate. */
+export function nameDifficulty(winPercent: number): Difficulty {
+  return DIFFICULTIES.reduce((best, next) => (pointsOff(winPercent, next) < pointsOff(winPercent, best) ? next : best));
+}
+
 export function pointsOutside(value: number, { from, to }: Range): number {
   return Math.max(from - value, value - to, 0);
 }

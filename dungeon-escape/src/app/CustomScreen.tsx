@@ -13,11 +13,11 @@ interface Props {
   lastLevel: Level | null;
   isLinkBroken: boolean;
   onPlay: (level: Level) => void;
-  onPlayReadyMade: () => void;
+  onBack: () => void;
 }
 
-/** The first thing a visitor sees: describe a dungeon, wait for it, and play it. */
-export function StartScreen({ lastLevel, isLinkBroken, onPlay, onPlayReadyMade }: Props) {
+/** Describe a dungeon, wait for it, and play it. */
+export function CustomScreen({ lastLevel, isLinkBroken, onPlay, onBack }: Props) {
   const [wish, setWish] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [isWaiting, setIsWaiting] = useState(false);
@@ -42,7 +42,8 @@ export function StartScreen({ lastLevel, isLinkBroken, onPlay, onPlayReadyMade }
 
   return (
     <main className="start">
-      <h1>Dungeon Escape</h1>
+      <button className="start-second" disabled={isWaiting} onClick={onBack}>Back</button>
+      <h1>Custom level</h1>
       <p>Describe a dungeon. An AI designs it, and a bot plays it to check that you can escape.</p>
 
       {isLinkBroken && <p className="start-error">This link is broken or not complete. Ask for a new one, or make your own dungeon.</p>}
@@ -96,10 +97,6 @@ export function StartScreen({ lastLevel, isLinkBroken, onPlay, onPlayReadyMade }
       {isWaiting && <Seconds />}
       {made && <LevelButtons level={made.level} onPlay={onPlay} />}
       {made && <LevelReport made={made} />}
-
-      <button className="start-second start-ready-made" disabled={isWaiting} onClick={onPlayReadyMade}>
-        Play the ready-made levels
-      </button>
     </main>
   );
 }

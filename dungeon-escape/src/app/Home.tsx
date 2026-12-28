@@ -2,24 +2,36 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Level } from "../rules/level";
+import type { ReadyMade } from "../server/readyMade";
+import { CustomScreen } from "./CustomScreen";
 import { Game } from "./Game";
+import { LevelsScreen } from "./LevelsScreen";
+import { MainMenu } from "./MainMenu";
 import { hasSharedLevel, makeShareLink, readSharedLevel } from "./shareLink";
-import { StartScreen } from "./StartScreen";
 
-/** What is on the page: the start screen, a new level, or the ready-made levels. */
-type Screen = "start" | "ready-made" | { level: Level };
+/** What is on the page: a screen, a new level, or a ready-made level (counted from 0). */
+type Screen = "menu" | "levels" | "custom" | { level: Level } | { readyMade: number };
 
-export function Home() {
-  const [screen, setScreen] = useState<Screen>("start");
+interface Props {
+  /** The level that the bot plays behind the menu. */
+  menuLevel: Level;
+  readyMade: ReadyMade[];
+}
+
+export function Home({ menuLevel, readyMade }: Props) {
+  const [screen, setScreen] = useState<Screen>("menu");
   // The level from a shared link, or the last new level that was played.
   const [lastLevel, setLastLevel] = useState<Level | null>(null);
   const [isLinkBroken, setIsLinkBroken] = useState(false);
-  // useCallback keeps this the same function. A new one would make the game start again.
-  const showStart = useCallback(() => setScreen("start"), []);
+  // useCallback keeps these the same functions. New ones would make the game start again.
+  const showLevels = useCallback(() => setScreen("levels"), []);
+  const showCustom = useCallback(() => setScreen("custom"), []);
+  const showMenu = useCallback(() => setScreen("menu"), []);
 
-  // Adding ?level=2 to the address skips the start screen, which is handy for testing.
+  // Adding ?level=2 to the address skips the menu, which is handy for testing.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("level")) setScreen("ready-made");
+    const wanted = new URLSearchParams(window.location.search).get("level");
+    if (wanted !== null) setScreen({ readyMade: Number(wanted) - 1 });
   }, []);
 
   // A shared link holds a level.
@@ -30,6 +42,7 @@ export function Home() {
       const level = await readSharedLevel(hash);
       setLastLevel(level);
       setIsLinkBroken(level === null);
+      setScreen("custom");
     }
     void openLink();
 
@@ -48,15 +61,18 @@ export function Home() {
     void makeShareLink(level).then((link) => window.history.replaceState(null, "", link));
   }
 
-  if (screen === "start") {
-    return (
-      <StartScreen
-        lastLevel={lastLevel}
-        isLinkBroken={isLinkBroken}
-        onPlay={play}
-        onPlayReadyMade={() => setScreen("ready-made")}
-      />
-    );
+  if (screen === "menu") {
+    return <MainMenu level={menuLevel} onPlay={showLevels} onCustomLevel={showCustom} />;
   }
-  return <Game newLevel={screen === "ready-made" ? null : screen.level} onLeave={showStart} />;
+  if (screen === "levels") {
+    return <LevelsScreen levels={readyMade} onPick={(index) => setScreen({ readyMade: index })} onBack={showMenu} />;
+  }
+  if (screen === "custom") {
+    return <CustomScreen lastLevel={lastLevel} isLinkBroken={isLinkBroken} onPlay={play} onBack={showMenu} />;
+  }
+  return "level" in screen ? (
+    <Game newLevel={screen.level} startAt={0} onLeave={showCustom} onMenu={showMenu} />
+  ) : (
+    <Game newLevel={null} startAt={screen.readyMade} onLeave={showLevels} onMenu={showMenu} />
+  );
 }

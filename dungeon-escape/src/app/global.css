@@ -1,10 +1,44 @@
 body { margin: 0; overflow: hidden; background: #0b1020; }
 canvas { display: block; }
-.message { max-width: 32em; margin: 30vh auto; padding: 0 1em; color: #e8ecf5; font: 18px/1.5 system-ui, sans-serif; text-align: center; }
+.message { max-width: 32em; margin: 30vh auto; padding: 0 1em; color: #e8ecf5; font: 18px/1.5 var(--text-font), sans-serif; text-align: center; }
 
-/* The start screen */
-.start { box-sizing: border-box; height: 100vh; overflow-y: auto; padding: 8vh max(24px, calc(50vw - 280px)); color: #f3ead8; font: 18px/1.5 system-ui, sans-serif; }
-.start h1 { margin: 0; color: #ffc83d; font-size: 48px; line-height: 1.1; }
+/* The main menu. The sizes come from a picture 1280 pixels wide. */
+.menu { position: relative; box-sizing: border-box; height: 100vh; overflow-y: auto; padding: clamp(24px, 8.5vh, 90px) 4.3vw; color: #f3ead8; font: 600 20px/1.4 var(--text-font), sans-serif; }
+.menu-map { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.menu h1 { position: relative; width: fit-content; margin: 0; font: 700 clamp(44px, 8.1vw, 150px)/1 var(--title-font), sans-serif; }
+.menu nav { position: relative; display: grid; gap: 14px; width: min(200px, 15.6vw + 40px); margin: 9vh 0 0 2vw; }
+.menu nav button { height: 68px; padding: 0 24px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.menu nav button:hover { background: #ffffff1f; }
+.menu nav .menu-play { margin-bottom: 11px; background: #ffc83d; color: #20160a; font-size: 26px; }
+.menu nav .menu-play:hover { background: #ffd970; }
+.menu :focus-visible { outline: 3px solid #f3ead8; outline-offset: 2px; }
+.menu-note { pointer-events: none; position: absolute; right: 4.4vw; bottom: 7vh; margin: 0; font-size: 18px; text-shadow: 0 1px 4px #000; }
+@media (max-width: 760px) {
+  .menu-map { opacity: 0.35; }
+  .menu-note { left: 4.4vw; bottom: 3vh; }
+}
+
+/* The settings window */
+.settings { box-sizing: border-box; width: min(520px, 92vw); max-height: 90vh; padding: 24px 28px; border: 2px solid #4a5c94; border-radius: 12px; background: #0b1020; color: #f3ead8; font: 400 17px/1.4 var(--text-font), sans-serif; }
+.settings::backdrop { background: #0b1020b0; }
+.settings h2 { margin: 0; color: #ffc83d; font-size: 28px; }
+.settings h3 { margin: 20px 0 8px; font-size: 18px; }
+.settings ul { margin: 0; padding: 0; list-style: none; }
+.settings li, .settings label { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.settings li { justify-content: space-between; }
+.settings p { min-height: 2.8em; margin: 8px 0 0; font-size: 15px; opacity: 0.85; }
+.settings input { accent-color: #ffc83d; }
+.settings input[type="range"] { flex: 1; }
+.settings input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
+.settings output { width: 3.2em; text-align: right; }
+.settings button { min-width: 110px; padding: 6px 14px; border: 2px solid #4a5c94; border-radius: 8px; background: #141b33; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.settings button:hover, .settings .is-waiting { border-color: #ffc83d; }
+.settings .settings-done { border-color: #ffc83d; background: #ffc83d; color: #20160a; }
+.settings footer { display: flex; gap: 12px; margin-top: 20px; }
+
+/* The pages for ready-made and custom levels */
+.start { box-sizing: border-box; height: 100vh; overflow-y: auto; padding: 8vh max(24px, calc(50vw - 280px)); color: #f3ead8; font: 18px/1.5 var(--text-font), sans-serif; }
+.start h1 { margin: 24px 0 0; color: #ffc83d; font: 700 56px/1.1 var(--title-font), sans-serif; }
 .start h2 { margin: 24px 0 0; color: #5dffa0; font-size: 26px; }
 .start form { display: grid; gap: 14px; margin: 28px 0 20px; }
 .start textarea { box-sizing: border-box; width: 100%; padding: 12px; border: 2px solid #4a5c94; border-radius: 8px; background: #141b33; color: inherit; font: inherit; resize: vertical; }
@@ -12,11 +46,20 @@ canvas { display: block; }
 .start fieldset { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
 .start legend { padding: 0 0 4px; }
 .start input { margin: 0 8px 0 0; accent-color: #ffc83d; }
-.start button { padding: 10px 24px; border: 2px solid #ffc83d; border-radius: 8px; background: #ffc83d; color: #20160a; font: 600 18px/1.4 system-ui, sans-serif; cursor: pointer; }
+.start button { padding: 10px 24px; border: 2px solid #ffc83d; border-radius: 8px; background: #ffc83d; color: #20160a; font: 600 18px/1.4 var(--text-font), sans-serif; cursor: pointer; }
 .start button:hover { background: #ffd970; }
 .start button:disabled { opacity: 0.5; cursor: default; }
 .start .start-second { background: none; color: #ffc83d; }
-.start .start-ready-made { display: block; margin-top: 28px; }
+.picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; margin: 14px 0; }
+.start .picker button { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 12px; border-color: #4a5c94; background: #141b33; color: inherit; font-size: 16px; text-align: left; }
+.start .picker button:hover:enabled { border-color: #ffc83d; }
+.picker .level-map { height: 110px; }
+.picker small { align-self: flex-start; padding: 1px 10px; border: 2px solid; border-radius: 999px; text-transform: capitalize; }
+.picker-record { font-weight: 400; font-size: 15px; }
+.picker-stars { color: #ffc83d; font-size: 18px; }
+.picker .is-easy { color: #5dffa0; }
+.picker .is-medium { color: #ffc83d; }
+.picker .is-hard { color: #ff8a7a; }
 .start-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .start .start-link { box-sizing: border-box; width: 100%; margin: 12px 0 0; padding: 8px; }
 .start :focus-visible { outline: 3px solid #f3ead8; outline-offset: 2px; }

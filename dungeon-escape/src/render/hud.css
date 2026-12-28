@@ -3,14 +3,42 @@
   inset: 0;
   pointer-events: none; /* clicks go through to the game */
   color: #f3ead8;
-  font: 600 18px/1.4 system-ui, sans-serif;
+  font: 600 18px/1.4 var(--text-font), sans-serif;
   text-shadow: 0 1px 3px #000;
+}
+
+.hud-menu {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  font-size: 14px;
+}
+
+.hud-menu button {
+  padding: 6px 16px;
+  border: 2px solid #f3ead8;
+  border-radius: 8px;
+  background: #0b1020cc;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  pointer-events: auto; /* the rest of the screen lets clicks through */
+}
+
+.hud-menu button:hover {
+  border-color: #ffc83d;
+}
+
+.hud-menu-hint {
+  margin-top: 4px;
+  opacity: 0.8;
 }
 
 .hud-keys {
   position: absolute;
   left: 20px;
-  top: 20px;
+  top: 92px;
   display: flex;
   gap: 8px;
 }
@@ -122,6 +150,26 @@
 .hud-timer {
   font-size: 24px;
   font-variant-numeric: tabular-nums; /* digits keep the same width */
+}
+
+.hud-stars {
+  color: #ffc83d;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.hud-end-stars {
+  color: #ffc83d;
+  font-size: 52px;
+  line-height: 1;
+}
+
+.hud-end-stars[hidden] {
+  display: none;
+}
+
+.hud-end-text {
+  font-size: 24px;
 }
 
 .hud-minimap {

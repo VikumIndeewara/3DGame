@@ -3,7 +3,7 @@ import type { Look } from "../input/mouse";
 import type { Level } from "../rules/level";
 import type { GameState } from "../rules/state";
 import { createExplorer, createMonsterModel } from "./actors";
-import { createFollowCamera } from "./camera";
+import { createFollowCamera, type FollowCamera } from "./camera";
 import { createItems } from "./items";
 import { createWorld } from "./world";
 
@@ -16,8 +16,8 @@ export interface View {
   dispose(): void;
 }
 
-/** Everything in 3D for one level. */
-export function createView(level: Level): View {
+/** Everything in 3D for one level. The camera follows the explorer, unless you pass another one. */
+export function createView(level: Level, follow: FollowCamera = createFollowCamera(level)): View {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#0b1020");
 
@@ -27,7 +27,7 @@ export function createView(level: Level): View {
   const monsters = level.monsters.map(createMonsterModel);
   scene.add(world.object, explorer.object, items.object, ...monsters.map((monster) => monster.object));
 
-  const { camera, update: updateCamera } = createFollowCamera(level);
+  const { camera, update: updateCamera } = follow;
 
   return {
     scene,

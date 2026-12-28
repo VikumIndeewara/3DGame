@@ -1,6 +1,7 @@
 import type { GameState } from "../rules/state";
 import { slashes } from "../rules/monster";
 import { tileAt } from "../rules/tiles";
+import type { Settings } from "../settings";
 import { loadCustomSounds } from "./customSounds";
 
 // Every sound has a built-in version made in code with the Web Audio API. A file with the
@@ -19,16 +20,16 @@ const NOTE_LENGTH = 0.5;
 export interface Sound {
   /** Compares two ticks and plays a sound for everything that changed. */
   playChanges(previous: GameState, current: GameState): void;
-  /** Turns all sound on or off. Returns true if sound is now on. */
-  toggle(): boolean;
+  setMuted(isMuted: boolean): void;
 }
 
 /** Plays the sounds and music until the game is stopped. */
-export function createSound(stopped: AbortSignal): Sound {
+export function createSound({ music: musicVolume, effects: effectsVolume, isMuted }: Settings, stopped: AbortSignal): Sound {
   let audio: AudioContext | null = null;
-  let master: GainNode | null = null;
+  let master: GainNode | null = null; // turns everything on or off
+  let musicOut: GainNode | null = null;
+  let effectsOut: GainNode | null = null;
   let noiseBuffer: AudioBuffer | null = null;
-  let isOn = true;
   let walked = 0;
   const files = new Map<string, AudioBuffer>(); // custom sounds that are ready
   let music: "waiting" | "built-in" | "file" = "waiting";
@@ -39,15 +40,22 @@ export function createSound(stopped: AbortSignal): Sound {
   function start(): void {
     if (audio) return;
     audio = new AudioContext();
-    master = audio.createGain();
-    master.gain.value = isOn ? VOLUME : 0;
-    master.connect(audio.destination);
+    master = createVolume(isMuted ? 0 : VOLUME, audio.destination);
+    musicOut = createVolume(musicVolume, master);
+    effectsOut = createVolume(effectsVolume, master);
 
     noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
     const samples = noiseBuffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
 
     void loadFiles(audio);
+  }
+
+  function createVolume(volume: number, output: AudioNode): GainNode {
+    const gain = audio!.createGain();
+    gain.gain.value = volume;
+    gain.connect(output);
+    return gain;
   }
 
   async function loadFiles(context: AudioContext): Promise<void> {
@@ -65,44 +73,50 @@ export function createSound(stopped: AbortSignal): Sound {
     if (!names.includes("music")) music = "built-in";
   }
 
-  function playFile(sound: AudioBuffer, volume: number, loop: boolean): void {
+  function playFile(sound: AudioBuffer, volume: number, output: GainNode, loop: boolean): void {
     const source = audio!.createBufferSource();
-    const gain = audio!.createGain();
     source.buffer = sound;
     source.loop = loop;
-    gain.gain.value = volume;
-    source.connect(gain);
-    gain.connect(master!);
+    source.connect(createVolume(volume, output));
     source.start();
   }
 
   function loopMusic(sound: AudioBuffer): void {
     music = "file";
-    playFile(sound, MUSIC_FILE_VOLUME, true);
+    playFile(sound, MUSIC_FILE_VOLUME, musicOut!, true);
   }
   window.addEventListener("keydown", start, { signal: stopped });
   window.addEventListener("pointerdown", start, { signal: stopped });
   stopped.addEventListener("abort", () => void audio?.close());
 
   /** A volume curve: quickly up, then fading to silence. Without it, sounds would click. */
-  function fade(at: number, attack: number, length: number, volume: number): GainNode {
+  function fade(at: number, attack: number, length: number, volume: number, output: GainNode): GainNode {
     const gain = audio!.createGain();
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.linearRampToValueAtTime(volume, at + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-    gain.connect(master!);
+    gain.connect(output);
     return gain;
   }
 
   /** A note that slides from one pitch to another. */
-  function tone(type: OscillatorType, from: number, to: number, length: number, volume: number, delay = 0, attack = 0.01): void {
+  function tone(
+    type: OscillatorType,
+    from: number,
+    to: number,
+    length: number,
+    volume: number,
+    delay = 0,
+    attack = 0.01,
+    output = effectsOut,
+  ): void {
     if (!audio || volume <= 0) return;
     const at = audio.currentTime + delay;
     const oscillator = audio.createOscillator();
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(from, at);
     oscillator.frequency.exponentialRampToValueAtTime(to, at + length);
-    oscillator.connect(fade(at, attack, length, volume));
+    oscillator.connect(fade(at, attack, length, volume, output!));
     oscillator.start(at);
     oscillator.stop(at + length);
   }
@@ -117,7 +131,7 @@ export function createSound(stopped: AbortSignal): Sound {
     filter.type = type;
     filter.frequency.value = pitch;
     source.connect(filter);
-    filter.connect(fade(at, 0.005, length, volume));
+    filter.connect(fade(at, 0.005, length, volume, effectsOut!));
     source.start(at, Math.random() * 0.4);
     source.stop(at + length);
   }
@@ -162,7 +176,7 @@ export function createSound(stopped: AbortSignal): Sound {
   function play(name: keyof typeof builtIn, volume = 1): void {
     if (volume <= 0) return;
     const file = files.get(name);
-    if (file) playFile(file, volume, false);
+    if (file) playFile(file, volume, effectsOut!, false);
     else builtIn[name](volume);
   }
 
@@ -214,9 +228,9 @@ export function createSound(stopped: AbortSignal): Sound {
     const delay = Math.max(0, nextBar - audio.currentTime);
     const length = MELODY.length * NOTE_LENGTH;
     const bass = BASS[bar % BASS.length];
-    tone("triangle", bass, bass, length, 0.16, delay, 0.8);
+    tone("triangle", bass, bass, length, 0.16, delay, 0.8, musicOut);
     MELODY.forEach((note, i) => {
-      if (note > 0) tone("sine", note, note, 1.2, 0.05, delay + i * NOTE_LENGTH, 0.1);
+      if (note > 0) tone("sine", note, note, 1.2, 0.05, delay + i * NOTE_LENGTH, 0.1, musicOut);
     });
     nextBar = audio.currentTime + delay + length;
     bar++;
@@ -232,10 +246,9 @@ export function createSound(stopped: AbortSignal): Sound {
       playMonsters(previous, current);
       playEnding(previous, current);
     },
-    toggle() {
-      isOn = !isOn;
-      if (master) master.gain.value = isOn ? VOLUME : 0;
-      return isOn;
+    setMuted(value) {
+      isMuted = value;
+      if (master) master.gain.value = isMuted ? 0 : VOLUME;
     },
   };
 }

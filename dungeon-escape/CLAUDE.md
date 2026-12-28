@@ -11,9 +11,9 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 ## Current status
 
 - **Phase:** Phase 4, the LLM level maker. Phases 1 to 3 are done.
-- **Step:** 2, the repair loop, done and tested. A patrol may lead through a locked door: the monster skips those rooms until the player opens the door (built). The amount of water is checked against the wish too (built, waiting for my test): the LLM says how much the wish means, our code measures the map. `npm run make` sends a wish to Groq's `gpt-oss-120b`, draws the plan, lets the bot play it and sends problems back, at most 3 times. Step 1 (drawing plans) is done; level 4 is the first level designed by an LLM. Early test with 5 prompts: 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3.
+- **Step:** 2, the repair loop, done and tested. A patrol may lead through a locked door: the monster skips those rooms until the player opens the door (built). The amount of water is checked against the wish too (built, waiting for my test): the LLM says how much the wish means, our code measures the map. `npm run make` sends a wish to Groq's `gpt-oss-120b`, draws the plan, lets the bot play it and sends problems back, at most 3 times. Step 1 (drawing plans) is done; the first level designed by an LLM is `data/old-levels/4-prison.json`. Early test with 5 prompts: 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3.
 - **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase. Python trains it; the website uses it in TypeScript (`predict.ts`) and shows its guess next to the bot's result (built, waiting for my test). The bot decides, not the model.
-- **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again. The server part, `/api/levels`, takes a wish and sends back a finished level. The start screen has a wish box, and the panel "How this level was made" shows every try, the prompt and the LLM's details (built, waiting for my test). A new level can be shared with a link that holds the whole level, so there is no database (built, waiting for my test). There are no limits per visitor yet, so it must not go online. Kept for later: the limits, and the final exam of the difficulty model.
+- **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again. The server part, `/api/levels`, takes a wish and sends back a finished level. The start screen has a wish box, and the panel "How this level was made" shows every try, the prompt and the LLM's details (built, waiting for my test). A new level can be shared with a link that holds the whole level, so there is no database (built, waiting for my test). The main menu shows the bot playing `data/menu-level.json` in 3D, with Play (cards of the 6 ready-made levels, two for each difficulty, all designed by the LLM), Custom level (the wish box) and Settings (keys and sound, kept in the browser). A win earns 1 to 3 stars for its time, and each level card shows the player's record (built, waiting for my test). There are no limits per visitor yet, so it must not go online. Kept for later: the limits, and the final exam of the difficulty model.
 - **100-wish test:** the wishes and `npm run evaluate` are ready, but it has not started. Once it starts, do not change `scripts/wishes.json`, the prompt or the model until it is done.
 - Keep this section up to date: when a step is finished and tested, update it.
 
@@ -84,6 +84,8 @@ model/.venv/Scripts/python model/train.py   # train and test the difficulty mode
 dungeon-escape/
 ├─ CLAUDE.md
 ├─ data/               # training data, and evaluation.jsonl with the 100-wish test
+│  ├─ menu-level.json  # the level behind the main menu
+│  └─ old-levels/      # the first ready-made levels, no longer in the game
 ├─ model/              # Python: trains the difficulty model (train.py)
 ├─ scripts/            # commands for the terminal
 │  ├─ check-levels.ts  # npm run check
@@ -105,8 +107,11 @@ dungeon-escape/
    ├─ app/             # the website (Next.js)
    │  ├─ layout.tsx    # the frame around every page (styles in global.css)
    │  ├─ page.tsx      # the home page
-   │  ├─ Home.tsx      # switches between the start screen and the game
-   │  ├─ StartScreen.tsx # the wish box, waiting, and how the level turned out
+   │  ├─ Home.tsx      # switches between the screens and the game
+   │  ├─ MainMenu.tsx  # the first screen, with the living map behind it
+   │  ├─ SettingsWindow.tsx # change keys, volume and mute
+   │  ├─ CustomScreen.tsx # the wish box, waiting, and how the level turned out
+   │  ├─ LevelsScreen.tsx # a card for every ready-made level
    │  ├─ LevelButtons.tsx # play a level or copy its link
    │  ├─ shareLink.ts  # puts a level into a link and reads it again
    │  ├─ LevelReport.tsx # the panel "How this level was made"
@@ -117,11 +122,16 @@ dungeon-escape/
    │  ├─ levels/index.json/route.ts # the list of level files
    │  └─ sounds/index.json/route.ts # the list of sound files
    ├─ server/          # runs on the server only, never in the browser
+   │  ├─ readyMade.ts  # lets the bot test the ready-made levels when the site is built
    │  ├─ difficultyModel.ts # reads the trained model
    │  ├─ groq.ts       # asks the LLM; the only file that reads the secret key
    │  └─ savedLevels.ts # reads public/levels, to fall back on if the LLM fails
    ├─ listFiles.ts     # lists the files in a public folder; server only
    ├─ main.ts          # startGame(): connects rules + render + input + audio
+   ├─ livingMap.ts     # the map behind the menu: the bot plays a level in 3D
+   ├─ settings.ts      # the player's keys and sound, saved in the browser
+   ├─ stars.ts         # how fast you must be for 1, 2 or 3 stars
+   ├─ records.ts       # the player's best times, saved in the browser
    ├─ loadLevels.ts    # fetches and checks every level file
    ├─ rules/           # PURE game logic, no Three.js, no DOM
    │  ├─ level.ts      # level types, parseLevel(), validation
@@ -156,6 +166,8 @@ dungeon-escape/
    │  ├─ view.ts       # everything in 3D for one level
    │  ├─ world.ts      # walls, floor, water, lights
    │  ├─ actors.ts     # player and monster models + animation
+   │  ├─ renderer.ts   # starts and removes a 3D canvas
+   │  ├─ rubber.ts     # pulls and swings back, for the map behind the menu
    │  ├─ camera.ts     # follow camera
    │  ├─ items.ts      # keys and doors
    │  ├─ minimap.ts    # small flat map
@@ -221,7 +233,7 @@ Every level is one JSON file, whether written by hand, by a script, or by the LL
 
 The player wins by collecting keys, unlocking doors and reaching the exit before losing all health.
 
-**Controls:** WASD move, Shift run, C (held) sneak, Space leap, E use (tap to pick up a key, hold to unlock a door). Movement is relative to the camera; the mouse turns the camera. (Not Ctrl for sneak: Ctrl+W closes the browser tab.)
+**Controls** (starting keys; players can change them in the settings): WASD move, Shift run, C (held) sneak, Space leap, E use (tap to pick up a key, hold to unlock a door). Movement is relative to the camera; the mouse turns the camera. (Not Ctrl for sneak: Ctrl+W closes the browser tab.)
 
 Starting values (tune after playing; they came from the gameplay preview where a near-escape felt right):
 
