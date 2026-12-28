@@ -1,5 +1,6 @@
 import { DIFFICULTIES, type Difficulty } from "../../../maker/difficulty";
-import { findWishProblem, makeLevel } from "../../../maker/make";
+import { makeLevel } from "../../../maker/make";
+import { findWishProblem } from "../../../maker/wish";
 import { createGroq } from "../../../server/groq";
 import { readSavedLevels } from "../../../server/savedLevels";
 

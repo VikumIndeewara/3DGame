@@ -5,6 +5,7 @@ import { drawPlan } from "./draw";
 import { parsePlan, type Plan } from "./plan";
 import { askForRepair, describeWish, INSTRUCTIONS } from "./prompt";
 import { explainWater, measureWater, waterPointsOff } from "./water";
+import { findWishProblem } from "./wish";
 
 // The repair loop: ask the LLM for a plan, draw it, check it, let the bot play it, and send
 // every problem back until the level is right. It doesn't know which LLM is used: whoever
@@ -13,7 +14,6 @@ import { explainWater, measureWater, waterPointsOff } from "./water";
 const MOST_REPAIRS = 3;
 const GAMES = 100; // bot games per level
 const DRAWINGS = 6; // ways to draw one plan, to get closer to the right difficulty
-export const LONGEST_WISH = 300; // characters
 
 export interface Answer {
   text: string;
@@ -68,13 +68,6 @@ export interface Request {
   savedLevels: Level[];
   /** Called after every try, to show progress. */
   onTry?: (attempt: Try) => void;
-}
-
-/** Says what is wrong with a wish, before it costs a request. Returns null if it is fine. */
-export function findWishProblem(wish: string): string | null {
-  if (wish.trim() === "") return "Describe the dungeon you want.";
-  if (wish.length > LONGEST_WISH) return `Use at most ${LONGEST_WISH} characters to describe the dungeon.`;
-  return null;
 }
 
 export async function makeLevel({ wish, difficulty, seed, ask, savedLevels, onTry }: Request): Promise<MadeLevel> {

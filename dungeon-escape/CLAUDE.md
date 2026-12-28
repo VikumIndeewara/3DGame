@@ -13,7 +13,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 - **Phase:** Phase 4, the LLM level maker. Phases 1 to 3 are done.
 - **Step:** 2, the repair loop, done and tested. A patrol may lead through a locked door: the monster skips those rooms until the player opens the door (built). The amount of water is checked against the wish too (built, waiting for my test): the LLM says how much the wish means, our code measures the map. `npm run make` sends a wish to Groq's `gpt-oss-120b`, draws the plan, lets the bot play it and sends problems back, at most 3 times. Step 1 (drawing plans) is done; level 4 is the first level designed by an LLM. Early test with 5 prompts: 2 of 5 levels could be won on the first try and 5 of 5 after repair; when the model drew the tiles itself it was 1 and 3.
 - **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase.
-- **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again. The server part, `/api/levels`, takes a wish and sends back a finished level (built, waiting for my test). It has no limits per visitor yet, so it must not go online. Next: the wish box, then the limits.
+- **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again. The server part, `/api/levels`, takes a wish and sends back a finished level. The start screen with the wish box is built, waiting for my test. There are no limits per visitor yet, so it must not go online. Next: the limits.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -100,6 +100,9 @@ dungeon-escape/
    ├─ app/             # the website (Next.js)
    │  ├─ layout.tsx    # the frame around every page (styles in global.css)
    │  ├─ page.tsx      # the home page
+   │  ├─ Home.tsx      # switches between the start screen and the game
+   │  ├─ StartScreen.tsx # the wish box, waiting, and how the level turned out
+   │  ├─ requestLevel.ts # sends the wish to our server
    │  ├─ Game.tsx      # starts the game in the browser and stops it again
    │  ├─ api/levels/route.ts # takes a wish, sends back a finished level
    │  ├─ levels/index.json/route.ts # the list of level files
@@ -133,6 +136,7 @@ dungeon-escape/
    │  ├─ difficulty.ts # the win rates for easy, medium and hard
    │  ├─ plan.ts       # what a plan looks like, parsePlan()
    │  ├─ shapes.ts     # rooms, corridors, caves, water as tiles
+   │  ├─ wish.ts       # the rules for a wish, for the page and the server
    │  ├─ water.ts      # does the amount of water fit the wish?
    │  └─ draw.ts       # drawPlan(): places everything and checks the level
    ├─ generator/

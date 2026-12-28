@@ -7,14 +7,15 @@ import { createMinimap } from "./minimap";
 
 /** Everything shown on top of the game: bars, keys, timer, minimap, hints and the end screen. */
 export interface Hud {
-  setLevel(title: string, isLast: boolean): void;
+  /** `nextText` is the text of the button for the next level, or null if there is none. */
+  setLevel(title: string, nextText: string | null): void;
   setSound(isOn: boolean): void;
   update(state: GameState): void;
   /** Takes everything off the screen again. */
   remove(): void;
 }
 
-export function createHud(actions: { onRestart: () => void; onNext: () => void }): Hud {
+export function createHud(actions: { onRestart: () => void; onNext: () => void; onLeave: () => void }): Hud {
   const root = addDiv(document.body, "hud");
   const keys = addDiv(root, "hud-keys");
   const prompt = addDiv(root, "hud-prompt");
@@ -43,13 +44,16 @@ export function createHud(actions: { onRestart: () => void; onNext: () => void }
   const endText = addDiv(end, "hud-end-text");
   const next = addButton(end, "", actions.onNext);
   addButton(end, "Play again (R)", actions.onRestart);
+  addButton(end, "New dungeon (B)", actions.onLeave);
 
   let shownKeys: GameState["held"] = [];
+  let hasNext = false;
 
   return {
-    setLevel(title, isLast) {
+    setLevel(title, nextText) {
       levelTitle.textContent = title;
-      next.textContent = isLast ? "Back to level 1 (N)" : "Next level (N)";
+      next.textContent = nextText;
+      hasNext = nextText !== null;
     },
     setSound(isOn) {
       soundLabel.textContent = isOn ? "M: sound on" : "M: sound off";
@@ -81,7 +85,7 @@ export function createHud(actions: { onRestart: () => void; onNext: () => void }
       const won = state.status === "won";
       end.hidden = state.status === "playing";
       end.classList.toggle("is-won", won);
-      next.hidden = !won;
+      next.hidden = !won || !hasNext;
       endTitle.textContent = won ? "Escaped!" : "You lost!";
       endText.textContent = won
         ? `Your time: ${formatTime(state.time)}`

@@ -13,18 +13,19 @@ import { step, TICK } from "./rules/step";
 const MAX_FRAME = 0.1;
 
 /**
- * Loads the levels and starts the game. Returns a function that stops it and removes
- * everything it added to the page.
+ * Starts the game with one new level, or with the ready-made levels if there is none. Calls
+ * `onLeave` when the player wants another dungeon. Returns a function that stops the game and
+ * removes everything it added to the page.
  */
-export function startGame(): () => void {
+export function startGame(newLevel: Level | null, onLeave: () => void): () => void {
   // One signal for "the game is over": everything that has to be cleaned up listens to it.
   const stop = new AbortController();
-  void loadAndPlay(stop.signal);
+  void loadAndPlay(newLevel, onLeave, stop.signal);
   return () => stop.abort();
 }
 
-async function loadAndPlay(stopped: AbortSignal): Promise<void> {
-  const levels = await loadLevels();
+async function loadAndPlay(newLevel: Level | null, onLeave: () => void, stopped: AbortSignal): Promise<void> {
+  const levels = newLevel ? [newLevel] : await loadLevels();
   if (stopped.aborted) return; // stopped before the levels were there
 
   if (levels.length === 0) {
@@ -40,10 +41,10 @@ async function loadAndPlay(stopped: AbortSignal): Promise<void> {
     );
     return;
   }
-  play(levels, renderer, stopped);
+  play(levels, renderer, onLeave, stopped);
 }
 
-function play(levels: Level[], renderer: THREE.WebGLRenderer, stopped: AbortSignal): void {
+function play(levels: Level[], renderer: THREE.WebGLRenderer, onLeave: () => void, stopped: AbortSignal): void {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   document.body.appendChild(renderer.domElement);
@@ -51,7 +52,7 @@ function play(levels: Level[], renderer: THREE.WebGLRenderer, stopped: AbortSign
   const keyboard = createKeyboard(stopped);
   const mouse = createMouseLook(renderer.domElement, stopped);
   const sound = createSound(stopped);
-  const hud = createHud({ onRestart: restart, onNext: nextLevel });
+  const hud = createHud({ onRestart: restart, onNext: nextLevel, onLeave });
 
   let levelIndex = chooseFirstLevel(levels.length);
   let view = createView(levels[levelIndex]);
@@ -68,8 +69,10 @@ function play(levels: Level[], renderer: THREE.WebGLRenderer, stopped: AbortSign
   window.addEventListener("resize", fitToWindow, { signal: stopped });
 
   function showLevel(): void {
+    const { name } = levels[levelIndex];
     const isLast = levelIndex === levels.length - 1;
-    hud.setLevel(`Level ${levelIndex + 1}: ${levels[levelIndex].name}`, isLast);
+    if (levels.length === 1) hud.setLevel(name, null);
+    else hud.setLevel(`Level ${levelIndex + 1}: ${name}`, isLast ? "Back to level 1 (N)" : "Next level (N)");
     fitToWindow();
   }
   showLevel();
@@ -83,7 +86,7 @@ function play(levels: Level[], renderer: THREE.WebGLRenderer, stopped: AbortSign
   }
 
   function nextLevel(): void {
-    if (current.status !== "won") return;
+    if (current.status !== "won" || levels.length === 1) return;
     levelIndex = (levelIndex + 1) % levels.length; // after the last level comes the first
     view.dispose();
     view = createView(levels[levelIndex]);
@@ -96,6 +99,7 @@ function play(levels: Level[], renderer: THREE.WebGLRenderer, stopped: AbortSign
     (event) => {
       if (event.code === "KeyR") restart();
       if (event.code === "KeyN") nextLevel();
+      if (event.code === "KeyB" && current.status !== "playing") onLeave();
       if (event.code === "KeyM" && !event.repeat) hud.setSound(sound.toggle());
     },
     { signal: stopped },
