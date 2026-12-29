@@ -2,6 +2,8 @@
 
 A 3D browser game that builds its own levels. You describe a dungeon in plain words, an AI designs it, and the system checks, playtests and repairs the level before you play it.
 
+**[Play it in your browser](https://3-d-game-five.vercel.app)** (you need a keyboard and a mouse)
+
 ![The start screen: a bot plays a dungeon in 3D next to the menu](dungeon-escape/screenshots/start-screen.png)
 
 **The idea behind it:** an AI often designs levels that can't be won. Automatic checking and repair can make its answers reliable, and the improvement can be measured.
@@ -115,4 +117,4 @@ Built with TypeScript, Three.js, Next.js and React. The model is trained in Pyth
 
 ## Status
 
-This is a student project and still in progress. It runs on your own computer and isn't online yet. It grew out of a [2D Java game](https://github.com/VikumIndeewara/2DGame) that I made to learn object-oriented programming.
+This is a student project and still in progress. It is [online on Vercel](https://3-d-game-five.vercel.app). Custom levels use a free AI service with a daily limit, so they can be unavailable for a while. It grew out of a [2D Java game](https://github.com/VikumIndeewara/2DGame) that I made to learn object-oriented programming.
