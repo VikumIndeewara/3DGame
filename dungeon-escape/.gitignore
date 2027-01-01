@@ -7,3 +7,5 @@ generated/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+# Models whose license forbids sharing the files. This repository is public.
+public/models/

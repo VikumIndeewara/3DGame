@@ -3,9 +3,11 @@ import { CLAW_WINDUP } from "../rules/monster";
 import type { MonsterState, Player } from "../rules/state";
 import { LEAP_TIME } from "../rules/step";
 import { glowing } from "./effects";
+import { createImp, type Imp } from "./imp";
 
 const CALM_EYES = glowing("#ffe08a", 1.6);
 const ANGRY_EYES = glowing("#ff6a1a", 3);
+const ARMS_FORWARD = 1.1; // the block arms point forwards, the Imp's arms hang down (radians)
 const LEAP_HEIGHT = 1; // enough to clear the monster's horns
 
 export interface Explorer {
@@ -82,7 +84,7 @@ export interface MonsterModel {
   update(previous: MonsterState, current: MonsterState, blend: number, dt: number): void;
 }
 
-/** A red block monster with horns. The model faces +z. */
+/** A red block monster with horns, until the Imp has been loaded. The model faces +z. */
 export function createMonsterModel(): MonsterModel {
   const red = new THREE.MeshStandardMaterial({ color: "#c23a34", roughness: 0.85, flatShading: true });
   const bone = new THREE.MeshStandardMaterial({ color: "#eadfc4", roughness: 0.7, flatShading: true });
@@ -109,6 +111,15 @@ export function createMonsterModel(): MonsterModel {
   const leftLeg = createLeg(dark, 0.13);
   const rightLeg = createLeg(dark, -0.13);
   object.add(leftLeg, rightLeg);
+
+  const blocks = [...upper.children, leftLeg, rightLeg];
+  let imp: Imp | null = null;
+  void createImp().then((loaded) => {
+    if (!loaded) return;
+    imp = loaded;
+    upper.add(imp.object);
+    for (const block of blocks) block.visible = false;
+  });
 
   // The "!" that shows when the monster has noticed the player.
   const mark = new THREE.Group();
@@ -140,7 +151,9 @@ export function createMonsterModel(): MonsterModel {
       upper.rotation.x = current.mode === "chase" ? 0.15 : 0; // lean into the chase
       const armAngle = clawAngle(current);
       for (const arm of arms) arm.rotation.x = armAngle;
+      imp?.swingArms(armAngle - ARMS_FORWARD);
       eyes.color.copy(current.mode === "patrol" ? CALM_EYES : ANGRY_EYES);
+      imp?.eyes.copy(eyes.color);
       mark.visible = current.mode === "alert";
       stars.visible = current.mode === "confused";
       stars.rotation.y += 5 * dt;

@@ -54,6 +54,7 @@ export function createView(level: Level, mapCamera?: FollowCamera): View {
           child.geometry.dispose();
           child.material.dispose();
         }
+        if (child instanceof THREE.SkinnedMesh) child.skeleton.dispose();
         if (child instanceof THREE.InstancedMesh || child instanceof THREE.Light) child.dispose();
       });
     },

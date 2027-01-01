@@ -74,6 +74,7 @@ npm run evaluate # the 100-wish test; run it again each day until all wishes are
 npm run evaluate -- report   # only show the results so far
 npm run dataset  # make the training data in data/ (about half an hour; can be resumed)
 npm run dataset -- refresh   # after changing features.ts: measure again, keep the win rates
+npm run shrink -- model.glb public/models/imp.glb Imp_Mace   # make a 3D model small; the last words are parts to leave out
 model/.venv/Scripts/python model/train.py   # train and test the difficulty model
 ```
 
@@ -99,11 +100,13 @@ dungeon-escape/
 │  ├─ evaluate.ts      # npm run evaluate, the 100-wish test
 │  ├─ evaluation-report.ts # prints its results
 │  ├─ wishes.json      # the 100 wishes, and what each one clearly asks for
+│  ├─ shrink-model.ts  # npm run shrink
 │  ├─ show-map.ts      # prints a level in the terminal
 │  ├─ plans/           # an example plan
 │  └─ level-files.ts   # finds and reads level files
 ├─ screenshots/        # pictures for the README
 ├─ public/
+│  ├─ models/          # 3D models; not in Git because of their license
 │  ├─ levels/          # level JSON files, played in order of file name
 │  └─ sounds/          # optional custom sounds, see its README.md
 └─ src/
@@ -169,6 +172,8 @@ dungeon-escape/
    │  ├─ view.ts       # everything in 3D for one level
    │  ├─ world.ts      # walls, floor, water, lights
    │  ├─ actors.ts     # player and monster models + animation
+   │  ├─ imp.ts        # the 3D model of the monster; without its file, the block monster stays
+   │  ├─ effects.ts    # glow and screen colours
    │  ├─ renderer.ts   # starts and removes a 3D canvas
    │  ├─ rubber.ts     # pulls and swings back, for the map behind the menu
    │  ├─ camera.ts     # follow camera
@@ -318,6 +323,25 @@ Starting values (tune after playing; they came from the gameplay preview where a
 ## Not doing (version 1)
 
 Multiplayer, leaderboard, level editor, hiding spots, moving blocks, fine-tuning, reinforcement learning, fancy graphics beyond the look described above.
+
+---
+
+## Version 2: new graphics (now)
+
+Ready-made 3D models with free licenses, in a darker dungeon with glowing lights. Only `src/render/` changes: the rules, the bot and the prompt stay the same.
+
+| Step | Build | Done when |
+| --- | --- | --- |
+| 1 | Light and mood: glow, fog, colours, lantern shadows (built, waiting for my test) | The same level feels like a dark dungeon, and monsters are still easy to see |
+| 2 | The Imp replaces the block monster. Shrinking the file, showing it and the arm swing are built, waiting for my test; next: walking, chasing, confused, then getting the file onto the live site | Walking and claw attacks look right, and the claws still hit after 0.4 s |
+| 3 | Explorer: a new character | Walking, sneaking and leaping look right |
+| 4 | Walls and floor | Bricks and stones instead of plain blocks |
+| 5 | Water, torches, sparks, splashes | Water moves, and running through it splashes |
+| 6 | Keys, doors, decoration | Rooms look different from each other |
+| 7 | Speed check and a graphics setting | Runs smoothly on a weaker computer |
+| 8 | New screenshots, merge into `main`, `v2.0` | The live game is version 2 |
+
+Decoration must never look like a wall you can't walk through, or hide a key or a monster. Model packs stay out of Git: some licenses forbid sharing the raw files, and the repository is public. Check the license of every pack first.
 
 ---
 

@@ -13,6 +13,7 @@
     "make": "tsx --env-file-if-exists=.env scripts/make-level.ts",
     "evaluate": "tsx --env-file-if-exists=.env scripts/evaluate.ts",
     "dataset": "tsx scripts/make-dataset.ts",
+    "shrink": "tsx scripts/shrink-model.ts",
     "preview": "next start"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   }
