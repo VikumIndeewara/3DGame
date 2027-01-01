@@ -4,9 +4,11 @@ import type { MonsterState, Player } from "../rules/state";
 import { LEAP_TIME } from "../rules/step";
 import { glowing } from "./effects";
 import { createImp, type Imp } from "./imp";
+import { createRanger, type Ranger } from "./ranger";
 
 const CALM_EYES = glowing("#ffe08a", 1.6);
 const ANGRY_EYES = glowing("#ff6a1a", 3);
+const LANTERN_BELOW_HAND = 0.1; // tiles
 const LEAP_HEIGHT = 1; // enough to clear the monster's horns
 
 export interface Explorer {
@@ -32,10 +34,14 @@ export function createExplorer(): Explorer {
   const arm = part(new THREE.BoxGeometry(0.06, 0.06, 0.2), cloak, -0.17, 0.38, 0.12);
   upper.add(body, head, hood, arm);
 
-  const lantern = new THREE.Mesh(
+  const lantern = new THREE.Group();
+  const handle = part(new THREE.TorusGeometry(0.03, 0.007, 6, 12), dark, 0, 0.07, 0);
+  handle.rotation.y = Math.PI / 2; // the fingers close around it from the side
+  const glass = new THREE.Mesh(
     new THREE.BoxGeometry(0.08, 0.11, 0.08),
     new THREE.MeshBasicMaterial({ color: glowing("#ffc870", 3) }),
   );
+  lantern.add(handle, glass);
   lantern.position.set(-0.17, 0.29, 0.22);
   const light = new THREE.PointLight("#ffb860", 5, 6);
   light.position.set(-0.17, 0.55, 0.3);
@@ -51,6 +57,15 @@ export function createExplorer(): Explorer {
   const rightLeg = createLeg(dark, -0.07);
   object.add(leftLeg, rightLeg);
 
+  // The block explorer stays until the model is loaded, or if its files are missing.
+  let ranger: Ranger | null = null;
+  void createRanger().then((loaded) => {
+    if (!loaded) return;
+    ranger = loaded;
+    object.add(ranger.object);
+    for (const block of [body, head, hood, arm, leftLeg, rightLeg]) block.visible = false;
+  });
+
   let stride = 0;
 
   return {
@@ -65,6 +80,15 @@ export function createExplorer(): Explorer {
       const swing = current.mode === "idle" ? 0 : Math.sin(stride) * 0.6;
       leftLeg.rotation.x += (swing - leftLeg.rotation.x) * ease;
       rightLeg.rotation.x = -leftLeg.rotation.x;
+
+      if (ranger) {
+        // The lantern hangs from the hand, but always upright.
+        ranger.update(current, distance, dt);
+        ranger.findLantern(lantern.position);
+        object.worldToLocal(lantern.position);
+        lantern.position.y -= LANTERN_BELOW_HAND;
+        return;
+      }
 
       const sneaking = current.mode === "sneak";
       upper.position.y += ((sneaking ? -0.08 : 0) - upper.position.y) * ease;

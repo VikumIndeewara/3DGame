@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { createFist } from "./joints";
 
 // The Imp's sword: in a sheath on its left hip, or in its right hand. The sword's file isn't in
 // Git, because its license isn't checked yet. Without it, the Imp fights with its claws.
@@ -10,8 +11,6 @@ const LENGTH = 0.55; // in tiles
 // The hand bone points along the fingers (y), and z goes across the palm to the index finger.
 const PALM = new THREE.Vector3(0.035, 0.115, 0);
 const ACROSS = new THREE.Vector3(0, 0, 1);
-const FINGERS = ["index", "middle", "ring"];
-const FIST = [1.3, 1.5, 0.9]; // how far each finger joint closes, in radians
 
 // Where the sheathed sword sits, in the Imp's own units (it is 1.68 tall and looks along z).
 const HIP = new THREE.Vector3(0.1, 0.93, 0.17);
@@ -146,25 +145,6 @@ function createSheath(size: number): THREE.Group {
   add(0.02, 0.062, 0.7, 0.84, metal);
   sheath.scale.setScalar(size);
   return sheath;
-}
-
-/** Returns a function that closes the hand: 0 is open, 1 is a fist. */
-function createFist(hand: THREE.Object3D): (amount: number) => void {
-  const joints = FINGERS.flatMap((finger) => {
-    // All joints of a finger bend around the same line, seen from the hand.
-    const line = ACROSS.clone();
-    return FIST.flatMap((angle, i) => {
-      const bone = hand.getObjectByName(`${finger}_0${i + 1}_r`);
-      if (!bone) return [];
-      const open = bone.quaternion.clone();
-      const closed = new THREE.Quaternion().setFromAxisAngle(line, angle).multiply(open);
-      line.applyQuaternion(open.clone().invert());
-      return [{ bone, open, closed }];
-    });
-  });
-  return (amount) => {
-    for (const { bone, open, closed } of joints) bone.quaternion.slerpQuaternions(open, closed, amount);
-  };
 }
 
 /**

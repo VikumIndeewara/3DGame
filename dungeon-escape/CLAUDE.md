@@ -110,7 +110,7 @@ dungeon-escape/
 │  └─ level-files.ts   # finds and reads level files
 ├─ screenshots/        # pictures for the README
 ├─ public/
-│  ├─ models/          # 3D models; not in Git because of their license
+│  ├─ models/          # 3D models; only the explorer is in Git, because of the licenses
 │  ├─ levels/          # level JSON files, played in order of file name
 │  └─ sounds/          # optional custom sounds, see its README.md
 └─ src/
@@ -180,6 +180,8 @@ dungeon-escape/
    │  ├─ view.ts       # everything in 3D for one level
    │  ├─ world.ts      # walls, floor, water, lights
    │  ├─ actors.ts     # player and monster models + animation
+   │  ├─ ranger.ts     # the 3D model of the explorer; without its files, the block explorer stays
+   │  ├─ joints.ts     # moves arms, legs and hands, for the Imp and the explorer
    │  ├─ imp.ts        # the 3D model of the monster; without its file, the block monster stays
    │  ├─ sword.ts      # the sword, its sheath and drawing it; without its file, it uses its claws
    │  ├─ swing.ts      # the three sword swings
@@ -345,7 +347,7 @@ Ready-made 3D models with free licenses, in a darker dungeon with glowing lights
 | --- | --- | --- |
 | 1 | Light and mood: glow, fog, colours, lantern shadows (built, waiting for my test) | The same level feels like a dark dungeon, and monsters are still easy to see |
 | 2 | The Imp replaces the block monster. The small file and all its movements (walk, chase, claws, confused; moved in code) are built and committed. A sword in its right hand replaces the claws, in looks and sound only: same reach and timing. It hangs in a sheath on the hip; the Imp draws it when it notices the player and puts it back when it gives up (built, waiting for my test). It has three swings, used in turn: down across, back up, and from above; all hit after 0.4 s (built, waiting for my test). The sword must not go online before its license is checked. Next: getting the files onto the live site | Walking and claw attacks look right, and the claws still hit after 0.4 s |
-| 3 | Explorer: a new character | Walking, sneaking and leaping look right |
+| 3 | Explorer: the male Ranger outfit with a human head, both by Quaternius (CC0, so the files are in Git). Standing, walking, sneaking, running, leaping and the lantern in its hand are built, waiting for my test. Next: picking up a key, unlocking a door, getting hurt | Walking, sneaking and leaping look right |
 | 4 | Walls and floor | Bricks and stones instead of plain blocks |
 | 5 | Water, torches, sparks, splashes | Water moves, and running through it splashes |
 | 6 | Keys, doors, decoration | Rooms look different from each other |

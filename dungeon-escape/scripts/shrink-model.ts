@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import sharp from "sharp";
 
 // Makes a 3D model (.glb) small enough for a website: smaller pictures, and only the parts
@@ -24,8 +24,8 @@ interface Model {
   skins: { inverseBindMatrices: number }[];
   accessors: { bufferView: number }[];
   bufferViews: { buffer: number; byteOffset?: number; byteLength: number }[];
-  buffers: { byteLength: number }[];
-  images: { bufferView: number; mimeType: string }[];
+  buffers: { byteLength: number; uri?: string }[];
+  images: { bufferView: number; mimeType: string; uri?: string }[];
   textures: { source?: number; extensions?: object }[];
   extensionsUsed?: string[];
   extensionsRequired?: string[];
@@ -37,10 +37,18 @@ if (!source || !result) {
   process.exit(1);
 }
 
-const file = readFileSync(source);
-const jsonLength = file.readUInt32LE(12);
-const model = JSON.parse(file.subarray(20, 20 + jsonLength).toString()) as Model;
-const data = file.subarray(20 + jsonLength + 8);
+// A .glb file holds everything. A .gltf file is only the description, and it names the other files.
+function readModel(): { model: Model; data: Buffer } {
+  const file = readFileSync(source);
+  if (source.endsWith(".gltf")) {
+    const model = JSON.parse(file.toString()) as Model;
+    return { model, data: readFileSync(join(dirname(source), model.buffers[0].uri!)) };
+  }
+  const jsonLength = file.readUInt32LE(12);
+  const model = JSON.parse(file.subarray(20, 20 + jsonLength).toString()) as Model;
+  return { model, data: file.subarray(20 + jsonLength + 8) };
+}
+const { model, data } = readModel();
 
 for (const name of leaveOut) {
   const index = model.nodes.findIndex((node) => node.name === name);
@@ -81,8 +89,11 @@ function keepNumbers(index: number): number {
 const meshNumbers = new Map([...usedMeshes].map((mesh, i) => [mesh, i]));
 model.meshes = [...usedMeshes].map((mesh) => ({
   ...model.meshes[mesh],
+  weights: undefined, // other shapes, such as a smile, aren't used
+  extras: undefined,
   primitives: model.meshes[mesh].primitives.map((primitive) => ({
     ...primitive,
+    targets: undefined,
     attributes: Object.fromEntries(
       KEEP.filter((name) => name in primitive.attributes).map((name) => [name, keepNumbers(primitive.attributes[name])]),
     ),
@@ -93,7 +104,9 @@ for (const node of model.nodes) if (node.mesh !== undefined) node.mesh = meshNum
 for (const skin of model.skins) skin.inverseBindMatrices = keepNumbers(skin.inverseBindMatrices);
 
 for (const image of model.images) {
-  const picture = await sharp(read(image.bufferView))
+  const original = image.uri ? readFileSync(join(dirname(source), image.uri)) : read(image.bufferView);
+  delete image.uri;
+  const picture = await sharp(original)
     .resize(PICTURE_SIZE, PICTURE_SIZE, { fit: "inside", withoutEnlargement: true })
     .webp({ quality: QUALITY })
     .toBuffer();

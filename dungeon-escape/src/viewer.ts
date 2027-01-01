@@ -42,7 +42,7 @@ export function startViewer(parent: HTMLElement, onMoment: (moment: Moment) => v
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 100);
   const view = createView(readViewerLevel(), { camera, update() {} });
-  const lamp = new THREE.HemisphereLight("#ffffff", "#8a8a9a", 2.5);
+  const lamp = new THREE.HemisphereLight("#ffffff", "#8a8a9a", 1.5);
   view.scene.add(lamp);
   const film = createFilm(view);
 
