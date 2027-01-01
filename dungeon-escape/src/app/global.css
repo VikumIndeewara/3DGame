@@ -82,9 +82,18 @@ canvas { display: block; }
 .viewer-picture { position: absolute; inset: 0; }
 .viewer-list, .viewer-film { position: absolute; display: grid; gap: 8px; padding: 14px; border-radius: 10px; background: #0b1020d0; }
 .viewer-list { top: 16px; left: 16px; width: 250px; max-height: calc(100vh - 60px); overflow-y: auto; }
-.viewer-film { right: 16px; bottom: 16px; width: min(620px, calc(100vw - 340px)); }
+.viewer-list.viewer-moves { left: auto; right: 16px; }
+.viewer-moves details { display: grid; }
+.viewer-moves details button { display: block; width: 100%; margin-top: 6px; }
+.viewer-moves summary { padding: 6px 0; font-weight: 600; cursor: pointer; }
+.viewer-film { left: 282px; right: 282px; bottom: 16px; max-width: 760px; max-height: 60vh; overflow-y: auto; margin: 0 auto; }
 .viewer-film p { margin: 0; }
 .viewer-film input { width: 100%; accent-color: #ffc83d; }
+.viewer-list h2 { margin: 10px 0 0; font-size: 15px; }
+.viewer-list p { margin: 0; }
+.viewer-list input { min-width: 0; padding: 6px 10px; border: 2px solid #4a5c94; border-radius: 8px; background: #0b1020; color: inherit; font: inherit; }
+.viewer small { display: block; opacity: 0.8; }
+.viewer-problem { color: #ff9d8a; }
 .viewer-state { font-family: monospace; color: #9fe8b0; }
 .viewer-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .viewer button { padding: 6px 10px; border: 2px solid #4a5c94; border-radius: 8px; background: #141b33; color: inherit; font: inherit; text-align: left; cursor: pointer; }

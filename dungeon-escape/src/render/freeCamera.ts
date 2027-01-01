@@ -13,11 +13,12 @@ export interface FreeCamera {
   move(camera: THREE.Camera, input: Input, look: Look, dt: number): void;
   /** Begins again where the normal camera is. */
   reset(): void;
+  place(): [number, number, number] | null;
 }
 
 /** A camera that flies anywhere, also through walls, but not through the floor. */
-export function createFreeCamera(): FreeCamera {
-  let place: THREE.Vector3 | null = null;
+export function createFreeCamera(start: [number, number, number] | null = null): FreeCamera {
+  let place = start && new THREE.Vector3(...start);
   const ahead = new THREE.Vector3();
   return {
     move(camera, input, look, dt) {
@@ -42,5 +43,6 @@ export function createFreeCamera(): FreeCamera {
     reset() {
       place = null;
     },
+    place: () => (place ? [place.x, place.y, place.z] : null),
   };
 }

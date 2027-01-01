@@ -17,9 +17,11 @@ interface Props {
 
 export function Game({ newLevel, startAt, isDeveloper, onLeave, onMenu, onCharacters }: Props) {
   // startGame returns its own stop function, which React calls when the game leaves the page.
+  // startGame is in the list too: when you save a code file, it is a new function, and only
+  // then does React start the game again with the new code.
   useEffect(
     () => startGame(newLevel, startAt, { onLeave, onMenu, onCharacters }, isDeveloper),
-    [newLevel, startAt, isDeveloper, onLeave, onMenu, onCharacters],
+    [startGame, newLevel, startAt, isDeveloper, onLeave, onMenu, onCharacters],
   );
   return null;
 }

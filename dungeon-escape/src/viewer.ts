@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { readViewerLevel, type Character, type Movement, type Recording } from "./movements";
+import { readViewerLevel, recordTrial, type Character, type Movement, type Recording } from "./movements";
+import type { Move, Trial, Who } from "./render/clips";
 import { createEffects } from "./render/effects";
 import { createRenderer, removeRenderer } from "./render/renderer";
 import { createView, type View } from "./render/view";
@@ -26,6 +27,10 @@ export interface Moment {
 
 export interface Viewer {
   show(character: Character, movement: Movement): void;
+  /** Shows one ready-made movement, without the game. */
+  tryOut(who: Who, trial: Trial): void;
+  /** Uses a ready-made movement from now on, or null for the one made in code. */
+  use(who: Who, slot: string, move: Move | null): void;
   /** 1 is normal speed, 0 is paused. */
   setSpeed(speed: number): void;
   goTo(tick: number): void;
@@ -44,7 +49,22 @@ export function startViewer(parent: HTMLElement, onMoment: (moment: Moment) => v
   const view = createView(readViewerLevel(), { camera, update() {} });
   const lamp = new THREE.HemisphereLight("#ffffff", "#8a8a9a", 1.5);
   view.scene.add(lamp);
-  const film = createFilm(view);
+  let trial: (Trial & { who: Who }) | null = null;
+  let record: (() => Recording) | null = null;
+  const film = createFilm({
+    update(previous, current, blend, look, time, dt) {
+      for (const who of ["explorer", "monster"] as const) view.moves(who)?.show(trial?.who === who ? trial : null, time);
+      view.update(previous, current, blend, look, time, dt);
+    },
+  });
+  let isStopped = false;
+  void view.ready.then(() => {
+    if (isStopped || !record) return;
+    // A paused picture would show models without their pose, and now their size is known.
+    const tick = film.tick();
+    film.load(record());
+    film.goTo(tick);
+  });
 
   // Drag to turn around the character, use the wheel to come closer.
   const orbit = new OrbitControls(camera, renderer.domElement);
@@ -95,8 +115,21 @@ export function startViewer(parent: HTMLElement, onMoment: (moment: Moment) => v
   return {
     show(character, movement) {
       follow = character.follow;
-      film.load(movement.record());
+      trial = null;
+      record = () => movement.record();
+      film.load(record());
       unplayed = 0;
+    },
+    tryOut(who, { move, isArmed }) {
+      follow = who;
+      trial = { who, move, isArmed };
+      record = () => recordTrial(who, move, view.moves(who)?.scale ?? 0.5);
+      film.load(record());
+      unplayed = 0;
+    },
+    use(who, slot, move) {
+      view.moves(who)?.use(slot, move);
+      film.replay();
     },
     setSpeed(next) {
       speed = next;
@@ -107,6 +140,7 @@ export function startViewer(parent: HTMLElement, onMoment: (moment: Moment) => v
       lamp.visible = isBright;
     },
     stop() {
+      isStopped = true;
       window.removeEventListener("resize", fit);
       orbit.dispose();
       view.dispose();
@@ -154,6 +188,13 @@ export function createFilm(view: Pick<View, "update">) {
       rewind(loaded);
     },
     next,
+    /** Plays again up to the same moment. */
+    replay(): void {
+      if (!recording) return;
+      const goal = now;
+      rewind(recording);
+      while (now < goal) next();
+    },
     /** Going back means playing it again from the beginning up to there. */
     goTo(tick: number): void {
       if (!recording) return;

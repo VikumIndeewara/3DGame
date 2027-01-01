@@ -1,0 +1,48 @@
+{
+  "explorer": {
+    "run": {
+      "main": "Sprint_Loop"
+    },
+    "hurt": {
+      "main": "Hit_Chest"
+    },
+    "lose": {
+      "main": "Death01"
+    },
+    "stand": {
+      "main": "Idle_Loop"
+    },
+    "leap": {
+      "start": "Jump_Start",
+      "main": "Jump_Loop",
+      "end": "Jump_Land"
+    },
+    "walk": {
+      "main": "Walk_Loop"
+    },
+    "sneak": {
+      "main": "Crouch_Fwd_Loop"
+    }
+  },
+  "monster": {
+    "patrol": {
+      "main": "Walk_Loop"
+    },
+    "chase": {
+      "main": "Sprint_Loop"
+    },
+    "swing1": {
+      "main": "Sword_Attack"
+    },
+    "swing2": {
+      "main": "Sword_Regular_B"
+    },
+    "swing3": {
+      "main": "Sword_Regular_C"
+    },
+    "alert": {
+      "start": "Sword_Draw",
+      "main": "Sword_Idle"
+    }
+  }
+}

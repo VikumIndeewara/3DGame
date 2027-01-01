@@ -65,6 +65,7 @@ Commands:
 npm run dev      # start the dev server on localhost:3000
                  # localhost:3000/?dev=2 starts level 2 in developer mode: god mode, pause, slow motion
                  # localhost:3000/?dev=characters opens the character viewer
+                 # in developer mode, saved code changes appear at once and the game goes on
 npm run build    # type-check and build the finished website
 npm run preview  # start the finished website (after npm run build)
 npm run check    # check that every level can be won
@@ -77,6 +78,7 @@ npm run evaluate -- report   # only show the results so far
 npm run dataset  # make the training data in data/ (about half an hour; can be resumed)
 npm run dataset -- refresh   # after changing features.ts: measure again, keep the win rates
 npm run shrink -- model.glb public/models/imp.glb Imp_Mace   # make a 3D model small; the last words are parts to leave out
+npm run movements # fit all ready-made movements to our characters, for the character viewer
 model/.venv/Scripts/python model/train.py   # train and test the difficulty model
 ```
 
@@ -90,6 +92,7 @@ dungeon-escape/
 ├─ LEFTOVERS.md        # open work from version 1
 ├─ data/               # training data, and evaluation.jsonl with the 100-wish test
 │  ├─ menu-level.json  # the level behind the main menu
+│  ├─ movements.json   # which ready-made movements the game uses
 │  ├─ viewer-level.json # the hall of the character viewer
 │  └─ old-levels/      # the first ready-made levels, no longer in the game
 ├─ model/              # Python: trains the difficulty model (train.py)
@@ -105,6 +108,7 @@ dungeon-escape/
 │  ├─ wishes.json      # the 100 wishes, and what each one clearly asks for
 │  ├─ shrink-model.ts  # npm run shrink
 │  ├─ convert-sword.ts # npm run sword
+│  ├─ take-movements.ts # npm run movements
 │  ├─ show-map.ts      # prints a level in the terminal
 │  ├─ plans/           # an example plan
 │  └─ level-files.ts   # finds and reads level files
@@ -128,16 +132,20 @@ dungeon-escape/
    │  ├─ LevelMap.tsx  # a small flat map of a level
    │  ├─ requestLevel.ts # sends the wish to our server
    │  ├─ CharacterViewer.tsx # the buttons of the character viewer
+   │  ├─ moveLibrary.ts # asks our server for the ready-made movements
    │  ├─ Game.tsx      # starts the game in the browser and stops it again
    │  ├─ api/levels/route.ts # takes a wish, sends back a finished level
+   │  ├─ api/movements/route.ts # lists and chooses ready-made movements, in developer mode
    │  ├─ levels/index.json/route.ts # the list of level files
    │  └─ sounds/index.json/route.ts # the list of sound files
    ├─ server/          # runs on the server only, never in the browser
    │  ├─ readyMade.ts  # lets the bot test the ready-made levels when the site is built
+   │  ├─ moveFiles.ts  # reads the ready-made movements and saves the choices
    │  ├─ difficultyModel.ts # reads the trained model
    │  ├─ groq.ts       # asks the LLM; the only file that reads the secret key
    │  └─ savedLevels.ts # reads public/levels, to fall back on if the LLM fails
    ├─ listFiles.ts     # lists the files in a public folder; server only
+   ├─ savedGame.ts     # keeps the running game when the code changes, in developer mode
    ├─ developer.ts     # developer mode: god mode, pause, slow motion; only with npm run dev
    ├─ viewer.ts        # the character viewer: plays one movement again and again
    ├─ movements.ts     # every movement it can show
@@ -181,6 +189,7 @@ dungeon-escape/
    │  ├─ world.ts      # walls, floor, water, lights
    │  ├─ actors.ts     # player and monster models + animation
    │  ├─ ranger.ts     # the 3D model of the explorer; without its files, the block explorer stays
+   │  ├─ clips.ts      # plays ready-made movements on a model
    │  ├─ joints.ts     # moves arms, legs and hands, for the Imp and the explorer
    │  ├─ imp.ts        # the 3D model of the monster; without its file, the block monster stays
    │  ├─ sword.ts      # the sword, its sheath and drawing it; without its file, it uses its claws
@@ -347,7 +356,7 @@ Ready-made 3D models with free licenses, in a darker dungeon with glowing lights
 | --- | --- | --- |
 | 1 | Light and mood: glow, fog, colours, lantern shadows (built, waiting for my test) | The same level feels like a dark dungeon, and monsters are still easy to see |
 | 2 | The Imp replaces the block monster. The small file and all its movements (walk, chase, claws, confused; moved in code) are built and committed. A sword in its right hand replaces the claws, in looks and sound only: same reach and timing. It hangs in a sheath on the hip; the Imp draws it when it notices the player and puts it back when it gives up (built, waiting for my test). It has three swings, used in turn: down across, back up, and from above; all hit after 0.4 s (built, waiting for my test). The sword must not go online before its license is checked. Next: getting the files onto the live site | Walking and claw attacks look right, and the claws still hit after 0.4 s |
-| 3 | Explorer: the male Ranger outfit with a human head, both by Quaternius (CC0, so the files are in Git). Standing, walking, sneaking, running, leaping and the lantern in its hand are built, waiting for my test. Next: picking up a key, unlocking a door, getting hurt | Walking, sneaking and leaping look right |
+| 3 | Explorer: the male Ranger outfit with a human head, both by Quaternius (CC0, so the files are in Git). Standing, walking, sneaking, running, leaping, picking up a key, unlocking a door, getting hurt, losing, and the lantern in its hand are built. Walking, running, getting hurt and losing now use ready-made movements from the Universal Animation Library by Quaternius (CC0), waiting for my test. In the character viewer, every movement of both libraries, and a sword draw by neutralize (CC BY 4.0, credited in the README), can be tried out on both characters and chosen for the game, also as a start, a main part and an end; the choices are in `data/movements.json` (built, waiting for my test) | Walking, sneaking and leaping look right |
 | 4 | Walls and floor | Bricks and stones instead of plain blocks |
 | 5 | Water, torches, sparks, splashes | Water moves, and running through it splashes |
 | 6 | Keys, doors, decoration | Rooms look different from each other |

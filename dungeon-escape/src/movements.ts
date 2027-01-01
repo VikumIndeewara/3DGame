@@ -1,6 +1,7 @@
 import viewerLevel from "../data/viewer-level.json";
 import { ALERT_TIME, ATTACK_TIME, CHASE_SPEED, CONFUSED_TIME, PATROL_SPEED } from "./rules/monster";
 import { parseLevel, type Level } from "./rules/level";
+import { lengthOf, roundsOf, travels, type Move, type Who } from "./render/clips";
 import { createGame, type GameState, type Input, type MonsterState, type Player } from "./rules/state";
 import { step, TICK } from "./rules/step";
 
@@ -23,17 +24,25 @@ export interface Movement {
 export interface Character {
   name: string;
   /** Whom the camera follows. */
-  follow: "explorer" | "monster";
+  follow: Who;
+  /** Whose ready-made movements can be tried out and chosen. */
+  who?: Who;
   movements: Movement[];
 }
 
+let level: Level | null = null;
+
+/** Always the same object, because the 3D view recognizes the keys by it. */
 export function readViewerLevel(): Level {
+  if (level) return level;
   const result = parseLevel(viewerLevel);
   if (!result.ok) throw new Error(`data/viewer-level.json has problems:\n- ${result.errors.join("\n- ")}`);
-  return result.level;
+  level = result.level;
+  return level;
 }
 
 const EAST = Math.PI / 2; // towards +x, along the hall
+const CORNER: Partial<MonsterState> = { x: 28, z: 7, facing: Math.PI, patrol: [[28, 7]] }; // out of the way
 const STILL: Input = { moveX: 0, moveZ: 0, run: false, sneak: false, use: false, leap: false };
 const WALK: Input = { ...STILL, moveX: 1 };
 
@@ -59,9 +68,28 @@ function play(start: GameState, seconds: number, steer: (time: number, state: Ga
 
 /** The explorer alone. The monster waits in a corner, too far away to notice anything. */
 function explorer(name: string, about: string, seconds: number, steer: (time: number) => Input, x = 6): Movement {
-  const corner: Partial<MonsterState> = { x: 28, z: 7, facing: Math.PI, patrol: [[28, 7]] };
-  return { name, about, record: () => play(setUp({ x, z: 2, facing: EAST }, corner), seconds, steer) };
+  return { name, about, record: () => play(setUp({ x, z: 2, facing: EAST }, CORNER), seconds, steer) };
 }
+
+/**
+ * The explorer alone, when something happens to it after half a second. `before` and `after`
+ * change the state by hand, so no monster or walk is needed.
+ */
+function event(name: string, about: string, before: Change, steer: (time: number) => Input, after?: Change, seconds = 2.2): Movement {
+  return {
+    name,
+    about,
+    record() {
+      const { warmUp, states } = play(before(setUp({ x: 4, facing: 0 }, CORNER)), seconds, steer);
+      if (!after) return { warmUp, states };
+      return { warmUp, states: states.map((state, i) => (i * TICK < EVENT ? state : after(state))) };
+    },
+  };
+}
+type Change = (state: GameState) => GameState;
+const EVENT = 0.5; // seconds
+const at = (z: number): Change => (state) => ({ ...state, player: { ...state.player, z } });
+const useAfter = (seconds: number) => (time: number): Input => ({ ...STILL, use: time > EVENT && time < EVENT + seconds });
 
 /** What a monster does for some time: its mode, the seconds and its speed. */
 type Part = [mode: MonsterState["mode"], seconds: number, speed: number];
@@ -97,10 +125,28 @@ const READY: Part[] = [["alert", 1.5, 0], ["chase", 1, 0]]; // the sword is draw
 const ONE_SWING: Part[] = [["attack", 0, 0], ["chase", 0, 0]]; // only a moment, to get to the next swing
 const ATTACK: Part[] = [["attack", ATTACK_TIME, 0], ["chase", 0.6, 0]];
 
+/** A ready-made movement at its own speed. `scale` is how many tiles one unit of its file is. */
+export function recordTrial(who: Who, move: Move, scale: number): Recording {
+  const { start: first, main, end } = move;
+  const speed = travels(main) ? (main.distance * scale) / main.seconds : 0;
+  const mainAt = first?.seconds ?? 0;
+  const mainLasts = main.seconds * roundsOf(move);
+  // The last pose stays for a moment, unless a loop simply begins again.
+  const seconds = lengthOf(move, roundsOf(move)) + (main.isLoop && !end ? 0 : 0.6);
+  const start = who === "explorer" ? setUp({ x: 4, z: 3, facing: EAST }, CORNER) : setUp({ x: 2, z: 7 }, { x: 4, z: 5, facing: EAST });
+  const states = Array.from({ length: Math.round(seconds / TICK) }, (_, i): GameState => {
+    const x = 4 + speed * Math.min(mainLasts, Math.max(0, i * TICK - mainAt));
+    if (who === "explorer") return { ...start, player: { ...start.player, x } };
+    return { ...start, monsters: [{ ...start.monsters[0], x }] };
+  });
+  return { warmUp: Array<GameState>(5).fill(start), states };
+}
+
 export const CHARACTERS: Character[] = [
   {
     name: "Explorer",
     follow: "explorer",
+    who: "explorer",
     movements: [
       explorer("Stand", "Waiting.", 2, () => STILL),
       explorer("Walk", "Normal speed.", 4, () => WALK),
@@ -108,11 +154,28 @@ export const CHARACTERS: Character[] = [
       explorer("Run", "Fast, until the stamina is empty. Then it walks.", 4, () => ({ ...WALK, run: true }), 3),
       explorer("Leap", "Runs, leaps and runs on.", 2.2, (time) => ({ ...WALK, run: true, leap: time > 0.8 && time < 0.9 })),
       explorer("Walk through water", "Slower than on the floor.", 4.5, () => WALK, 17),
+      event("Pick up a key", "Bends down and takes it.", at(4.35), useAfter(0.1)),
+      event(
+        "Unlock a door",
+        "Holds the key in the lock until the door opens.",
+        (state) => at(7.1)({ ...state, keys: [], held: ["gold"] }),
+        useAfter(1),
+      ),
+      event("Get hurt", "Flinches when it is hit.", at(3), () => STILL, (state) => ({
+        ...state,
+        player: { ...state.player, health: 2 },
+      })),
+      event("Lose", "Falls down when all health is gone.", at(3), () => STILL, (state) => ({
+        ...state,
+        status: "lost",
+        player: { ...state.player, health: 0 },
+      }), 3.6),
     ],
   },
   {
     name: "Monster",
     follow: "monster",
+    who: "monster",
     movements: [
       monster("Patrol", "Walks with the sword in its sheath.", [], [["patrol", 5, PATROL_SPEED]]),
       monster("Notice and draw the sword", "It has noticed you and draws its sword.", [], [["patrol", 0.5, 0], ["alert", ALERT_TIME, 0], ["chase", 0.5, 0]]),

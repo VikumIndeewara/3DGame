@@ -115,6 +115,11 @@ The key is only used on the server and never reaches the browser.
 
 Built with TypeScript, Three.js, Next.js and React. The model is trained in Python with scikit-learn and XGBoost.
 
+## Credits
+
+- Explorer, and most ready-made movements: [Quaternius](https://quaternius.com) (CC0)
+- Drawing the sword: this work is based on ["Animation Sword Draw"](https://sketchfab.com/3d-models/animation-sword-draw-19f3505f867a49fd973883022c1261ee) by [neutralize](https://sketchfab.com/neutralize), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Changed: fitted to other characters and shortened.
+
 ## Status
 
 This is a student project and still in progress. It is [online on Vercel](https://3-d-game-five.vercel.app). Custom levels use a free AI service with a daily limit, so they can be unavailable for a while. It grew out of a [2D Java game](https://github.com/VikumIndeewara/2DGame) that I made to learn object-oriented programming.

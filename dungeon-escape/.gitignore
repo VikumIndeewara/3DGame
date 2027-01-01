@@ -8,7 +8,9 @@ generated/
 next-env.d.ts
 *.tsbuildinfo
 # Models whose license forbids sharing the files, or isn't checked. This repository is public.
-# The explorer is CC0, so everybody may share it.
+# The explorer and the ready-made movements are CC0, so everybody may share them.
 public/models/*
 !public/models/ranger.glb
 !public/models/head.glb
+!public/models/explorer-moves.json
+!public/models/monster-moves.json

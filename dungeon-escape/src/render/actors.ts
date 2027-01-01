@@ -1,20 +1,26 @@
 import * as THREE from "three";
 import { CLAW_WINDUP } from "../rules/monster";
-import type { MonsterState, Player } from "../rules/state";
+import type { GameState, MonsterState, Player } from "../rules/state";
 import { LEAP_TIME } from "../rules/step";
+import type { MoveControl } from "./clips";
 import { glowing } from "./effects";
 import { createImp, type Imp } from "./imp";
 import { createRanger, type Ranger } from "./ranger";
 
 const CALM_EYES = glowing("#ffe08a", 1.6);
 const ANGRY_EYES = glowing("#ff6a1a", 3);
+const LANTERN_HEIGHT = 0.11; // tiles
 const LANTERN_BELOW_HAND = 0.1; // tiles
 const LEAP_HEIGHT = 1; // enough to clear the monster's horns
 
 export interface Explorer {
   object: THREE.Group;
+  /** Resolves when the 3D model is there, or can't be loaded. */
+  ready: Promise<void>;
   /** Draws the player between two ticks. `blend` goes from 0 (previous) to 1 (current). */
-  update(previous: Player, current: Player, blend: number, dt: number): void;
+  update(before: GameState, now: GameState, blend: number, dt: number): void;
+  /** Null until the 3D model is there. */
+  moves(): MoveControl | null;
 }
 
 /** A small hooded explorer carrying a lantern. The model faces +z. */
@@ -38,7 +44,7 @@ export function createExplorer(): Explorer {
   const handle = part(new THREE.TorusGeometry(0.03, 0.007, 6, 12), dark, 0, 0.07, 0);
   handle.rotation.y = Math.PI / 2; // the fingers close around it from the side
   const glass = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, 0.11, 0.08),
+    new THREE.BoxGeometry(0.08, LANTERN_HEIGHT, 0.08),
     new THREE.MeshBasicMaterial({ color: glowing("#ffc870", 3) }),
   );
   lantern.add(handle, glass);
@@ -59,7 +65,7 @@ export function createExplorer(): Explorer {
 
   // The block explorer stays until the model is loaded, or if its files are missing.
   let ranger: Ranger | null = null;
-  void createRanger().then((loaded) => {
+  const ready = createRanger().then((loaded) => {
     if (!loaded) return;
     ranger = loaded;
     object.add(ranger.object);
@@ -70,7 +76,11 @@ export function createExplorer(): Explorer {
 
   return {
     object,
-    update(previous, current, blend, dt) {
+    ready,
+    moves: () => ranger?.moves ?? null,
+    update(before, now, blend, dt) {
+      const { player: previous } = before;
+      const { player: current } = now;
       const distance = moveModel(object, previous, current, blend, dt);
       const ease = 1 - Math.exp(-15 * dt);
 
@@ -83,10 +93,11 @@ export function createExplorer(): Explorer {
 
       if (ranger) {
         // The lantern hangs from the hand, but always upright.
-        ranger.update(current, distance, dt);
+        ranger.update(now, distance, dt);
         ranger.findLantern(lantern.position);
         object.worldToLocal(lantern.position);
-        lantern.position.y -= LANTERN_BELOW_HAND;
+        const floor = LANTERN_HEIGHT / 2 - object.position.y;
+        lantern.position.y = Math.max(floor, lantern.position.y - LANTERN_BELOW_HAND);
         return;
       }
 
@@ -104,7 +115,11 @@ function leapHeight(player: Player): number {
 
 export interface MonsterModel {
   object: THREE.Group;
+  /** Resolves when the 3D model is there, or can't be loaded. */
+  ready: Promise<void>;
   update(previous: MonsterState, current: MonsterState, blend: number, dt: number): void;
+  /** Null until the 3D model is there. */
+  moves(): MoveControl | null;
 }
 
 /** A red block monster with horns, until the Imp has been loaded. The model faces +z. */
@@ -137,7 +152,7 @@ export function createMonsterModel(): MonsterModel {
 
   const blocks = [...upper.children, leftLeg, rightLeg];
   let imp: Imp | null = null;
-  void createImp().then((loaded) => {
+  const ready = createImp().then((loaded) => {
     if (!loaded) return;
     imp = loaded;
     upper.add(imp.object);
@@ -166,6 +181,8 @@ export function createMonsterModel(): MonsterModel {
 
   return {
     object,
+    ready,
+    moves: () => imp?.moves ?? null,
     update(previous, current, blend, dt) {
       const distance = moveModel(object, previous, current, blend, dt);
       stride += distance * 7;

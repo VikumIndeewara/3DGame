@@ -3,6 +3,7 @@ import type { MouseLook } from "./input/mouse";
 import { createFreeCamera } from "./render/freeCamera";
 import type { GameState, Input } from "./rules/state";
 import { isSolid } from "./rules/tiles";
+import type { Tools } from "./savedGame";
 import { nameKey, type Settings } from "./settings";
 
 // Developer mode: tools for testing the game. Only for `npm run dev`, with ?dev in the address.
@@ -24,13 +25,21 @@ export interface Developer {
   moveCamera(camera: Camera, input: Input, dt: number): void;
   /** Call this when another level begins. */
   reset(): void;
+  /** Which tools are on, to go on with them after the code has changed. */
+  tools(): Tools;
 }
 
-export function createDeveloper(keys: Settings["keys"], mouse: MouseLook, stopped: AbortSignal): Developer {
-  const camera = createFreeCamera();
-  let isGod = false;
-  let isPaused = false;
-  let isSlow = false;
+const OFF: Tools = { isGod: false, isPaused: false, isSlow: false, camera: null };
+
+export function createDeveloper(
+  keys: Settings["keys"],
+  mouse: MouseLook,
+  stopped: AbortSignal,
+  before: Tools = OFF,
+): Developer {
+  let { isGod, isPaused, isSlow } = before;
+  const camera = createFreeCamera(before.camera);
+  mouse.setFree(isGod);
 
   const panel = document.createElement("div");
   panel.className = "developer";
@@ -96,5 +105,6 @@ export function createDeveloper(keys: Settings["keys"], mouse: MouseLook, stoppe
       if (isGod) camera.move(view, input, mouse.look, dt);
     },
     reset: camera.reset,
+    tools: () => ({ isGod, isPaused, isSlow, camera: camera.place() }),
   };
 }

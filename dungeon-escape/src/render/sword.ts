@@ -19,7 +19,7 @@ const EDGE = new THREE.Vector3(0.3, -0.85, 0.4);
 
 // Drawing the sword goes from 0 (in the sheath) to 1 (ready to fight). It reaches these moments:
 const REACHED = 0.3; // the hand is at the handle
-const GRABBED = 0.35;
+export const GRABBED = 0.35;
 const PULLED = 0.58; // the blade is out
 const SWUNG = 0.76; // the arm is stretched out to the side
 const PULL = 0.42; // how far the hand pulls along the sheath

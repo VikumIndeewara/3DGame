@@ -12,6 +12,7 @@ import { createView } from "./render/view";
 import type { Level } from "./rules/level";
 import { createGame } from "./rules/state";
 import { step, TICK } from "./rules/step";
+import { keepGame, takeGame } from "./savedGame";
 import { keyOf, loadSettings, nameKey, saveSettings } from "./settings";
 import { findStarTimes } from "./stars";
 
@@ -81,14 +82,31 @@ function play(
   const { keys } = settings;
   const keyboard = createKeyboard(keys, stopped);
   const mouse = createMouseLook(renderer.domElement, stopped);
-  const developer = isDeveloper ? createDeveloper(keys, mouse, stopped) : null;
+  // After a change in the code, developer mode goes on with the same game.
+  const kept = isDeveloper ? takeGame(levels) : null;
+  const developer = isDeveloper ? createDeveloper(keys, mouse, stopped, kept?.tools) : null;
+  let isLeaving = false;
+  const ways: Exits = {
+    ...exits,
+    onLeave: () => leave(exits.onLeave),
+    onMenu: () => leave(exits.onMenu),
+  };
+  function leave(go: () => void): void {
+    isLeaving = true;
+    go();
+  }
   const sound = createSound(settings, stopped);
-  const hud = createHud({ onRestart: restart, onNext: nextLevel, ...exits }, { use: nameKey(keys.use), mute: nameKey(keys.mute) });
+  const hud = createHud({ onRestart: restart, onNext: nextLevel, ...ways }, { use: nameKey(keys.use), mute: nameKey(keys.mute) });
   hud.setSound(!settings.isMuted);
 
   let levelIndex = startAt;
+  if (kept) {
+    levelIndex = kept.levelIndex;
+    levels[levelIndex] = kept.state.level; // the same object, because the view recognizes keys by it
+    Object.assign(mouse.look, kept.look);
+  }
   let view = createView(levels[levelIndex]);
-  let current = createGame(levels[levelIndex]);
+  let current = kept?.state ?? createGame(levels[levelIndex]);
   let previous = current;
   let lastTime = performance.now() / 1000;
   let unplayed = 0; // real time that has passed but not been played yet
@@ -109,6 +127,14 @@ function play(
     fitToWindow();
   }
   showLevel();
+  if (kept) {
+    const { ready } = view;
+    void ready.then(() => {
+      // Bring the characters into their pose, also while the game is paused.
+      if (stopped.aborted || view.ready !== ready) return;
+      for (let i = 0; i < 10; i++) view.update(current, current, 1, mouse.look, 0, 0.1);
+    });
+  }
 
   function restart(): void {
     if (current.status === "playing" && !developer) return;
@@ -146,7 +172,7 @@ function play(
         current = developer.place(current, view.camera);
         previous = current;
       }
-      if (event.code === "KeyB" && current.status !== "playing") exits.onLeave();
+      if (event.code === "KeyB" && current.status !== "playing") ways.onLeave();
       if (keyOf(event) === keys.mute && !event.repeat) {
         settings = { ...settings, isMuted: !settings.isMuted };
         saveSettings(settings);
@@ -188,6 +214,7 @@ function play(
   });
 
   stopped.addEventListener("abort", () => {
+    if (developer && !isLeaving) keepGame({ state: current, look: { ...mouse.look }, tools: developer.tools() });
     hud.remove();
     view.dispose();
     effects.dispose();

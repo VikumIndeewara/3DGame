@@ -22,7 +22,7 @@ export function MainMenu({ level, onPlay, onCustomLevel }: Props) {
     const remove = showLivingMap(map.current, level);
     setIsMapShown(remove !== null);
     return () => remove?.();
-  }, [level]);
+  }, [showLivingMap, level]); // showLivingMap is a new function when the code has changed
 
   return (
     <main className="menu">

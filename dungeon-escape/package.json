@@ -14,6 +14,7 @@
     "evaluate": "tsx --env-file-if-exists=.env scripts/evaluate.ts",
     "dataset": "tsx scripts/make-dataset.ts",
     "shrink": "tsx scripts/shrink-model.ts",
+    "movements": "tsx scripts/take-movements.ts",
     "sword": "tsx scripts/convert-sword.ts",
     "preview": "next start"
   },
