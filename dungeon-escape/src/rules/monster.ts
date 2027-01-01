@@ -9,23 +9,23 @@ import { hasClearLine, tileAt } from "./tiles";
 //   chase --(no sign of the player for a while)--> patrol
 //   any mode --(the player leaps over it)--> confused --(short pause)--> chase
 
-const PATROL_SPEED = 1.25; // tiles per second
-const CHASE_SPEED = 2.35;
+export const PATROL_SPEED = 1.25; // tiles per second
+export const CHASE_SPEED = 2.35;
 const CHASE_WATER_SPEED = 0.8;
 const TURN_SPEED = 5; // radians per second
 
 export const SIGHT_DISTANCE = 3.5;
 const SIGHT_HALF_ANGLE = (35 * Math.PI) / 180; // 35° to each side makes a 70° cone
 
-const ALERT_TIME = 1.5; // seconds between noticing the player and chasing
-const CONFUSED_TIME = 1;
+export const ALERT_TIME = 1.5; // seconds between noticing the player and chasing
+export const CONFUSED_TIME = 1;
 const GIVE_UP_TIME = 3; // seconds without seeing or hearing the player
 const TOUCH_DISTANCE = 0.55;
 
 /** Seconds from raising the claws to the slash. The monster still moves during this. */
 export const CLAW_WINDUP = 0.4;
 /** Seconds for the whole attack: the wind-up, the slash and a rest. */
-const ATTACK_TIME = 1.2;
+export const ATTACK_TIME = 1.2;
 const ATTACK_START_DISTANCE = 0.75;
 const CLAW_REACH = 0.95; // a little more, so stepping back slowly is not enough
 

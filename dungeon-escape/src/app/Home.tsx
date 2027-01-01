@@ -3,14 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Level } from "../rules/level";
 import type { ReadyMade } from "../server/readyMade";
+import { CharacterViewer } from "./CharacterViewer";
 import { CustomScreen } from "./CustomScreen";
 import { Game } from "./Game";
 import { LevelsScreen } from "./LevelsScreen";
 import { MainMenu } from "./MainMenu";
 import { hasSharedLevel, makeShareLink, readSharedLevel } from "./shareLink";
 
-/** What is on the page: a screen, a new level, or a ready-made level (counted from 0). */
-type Screen = "menu" | "levels" | "custom" | { level: Level } | { readyMade: number };
+type Playing = { level: Level } | { readyMade: number };
+
+/**
+ * What is on the page: a screen, a new level, a ready-made level (counted from 0), or the
+ * character viewer, which remembers the game to go back to.
+ */
+type Screen = "menu" | "levels" | "custom" | Playing | { viewerFrom: Playing };
 
 interface Props {
   /** The level that the bot plays behind the menu. */
@@ -28,6 +34,9 @@ export function Home({ menuLevel, readyMade }: Props) {
   const showLevels = useCallback(() => setScreen("levels"), []);
   const showCustom = useCallback(() => setScreen("custom"), []);
   const showMenu = useCallback(() => setScreen("menu"), []);
+  const showCharacters = useCallback((readyMade: number) => {
+    setScreen((now) => ({ viewerFrom: typeof now === "object" && "level" in now ? now : { readyMade } }));
+  }, []);
 
   // Adding ?level=2 to the address skips the menu, which is handy for testing.
   useEffect(() => {
@@ -35,13 +44,14 @@ export function Home({ menuLevel, readyMade }: Props) {
     if (wanted !== null) setScreen({ readyMade: Number(wanted) - 1 });
   }, []);
 
-  // ?dev starts level 1 with the tools for testing, and ?dev=3 starts level 3. This works only
-  // with "npm run dev", so nobody can cheat on the real website.
+  // ?dev starts level 1 with the tools for testing, and ?dev=3 starts level 3.
+  // ?dev=characters opens the character viewer. This works only with "npm run dev", so nobody can cheat on the real website.
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("dev");
     if (wanted === null || process.env.NODE_ENV !== "development") return;
     setIsDeveloper(true);
-    setScreen({ readyMade: Number(wanted || 1) - 1 });
+    if (wanted === "characters") setScreen({ viewerFrom: { readyMade: 0 } });
+    else setScreen({ readyMade: Number(wanted || 1) - 1 });
   }, []);
 
   // A shared link holds a level.
@@ -80,9 +90,13 @@ export function Home({ menuLevel, readyMade }: Props) {
   if (screen === "custom") {
     return <CustomScreen lastLevel={lastLevel} isLinkBroken={isLinkBroken} onPlay={play} onBack={showMenu} />;
   }
+  if ("viewerFrom" in screen) {
+    return <CharacterViewer onBack={() => setScreen(screen.viewerFrom)} />;
+  }
+  const exits = { isDeveloper, onMenu: showMenu, onCharacters: showCharacters };
   return "level" in screen ? (
-    <Game newLevel={screen.level} startAt={0} isDeveloper={isDeveloper} onLeave={showCustom} onMenu={showMenu} />
+    <Game newLevel={screen.level} startAt={0} onLeave={showCustom} {...exits} />
   ) : (
-    <Game newLevel={null} startAt={screen.readyMade} isDeveloper={isDeveloper} onLeave={showLevels} onMenu={showMenu} />
+    <Game newLevel={null} startAt={screen.readyMade} onLeave={showLevels} {...exits} />
   );
 }

@@ -9,7 +9,7 @@ export interface Look {
 const SENSITIVITY = 0.0025; // radians per pixel of mouse movement
 const MIN_PITCH = 0.25;
 const MAX_PITCH = 1.3;
-const FREE_PITCH = 1.5; // almost straight up or down
+const FREE_PITCH = 1.55; // almost straight up or down
 
 export interface MouseLook {
   look: Look;

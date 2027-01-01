@@ -64,6 +64,7 @@ Commands:
 ```bash
 npm run dev      # start the dev server on localhost:3000
                  # localhost:3000/?dev=2 starts level 2 in developer mode: god mode, pause, slow motion
+                 # localhost:3000/?dev=characters opens the character viewer
 npm run build    # type-check and build the finished website
 npm run preview  # start the finished website (after npm run build)
 npm run check    # check that every level can be won
@@ -89,6 +90,7 @@ dungeon-escape/
 ├─ LEFTOVERS.md        # open work from version 1
 ├─ data/               # training data, and evaluation.jsonl with the 100-wish test
 │  ├─ menu-level.json  # the level behind the main menu
+│  ├─ viewer-level.json # the hall of the character viewer
 │  └─ old-levels/      # the first ready-made levels, no longer in the game
 ├─ model/              # Python: trains the difficulty model (train.py)
 ├─ scripts/            # commands for the terminal
@@ -125,6 +127,7 @@ dungeon-escape/
    │  ├─ LevelReport.tsx # the panel "How this level was made"
    │  ├─ LevelMap.tsx  # a small flat map of a level
    │  ├─ requestLevel.ts # sends the wish to our server
+   │  ├─ CharacterViewer.tsx # the buttons of the character viewer
    │  ├─ Game.tsx      # starts the game in the browser and stops it again
    │  ├─ api/levels/route.ts # takes a wish, sends back a finished level
    │  ├─ levels/index.json/route.ts # the list of level files
@@ -136,6 +139,8 @@ dungeon-escape/
    │  └─ savedLevels.ts # reads public/levels, to fall back on if the LLM fails
    ├─ listFiles.ts     # lists the files in a public folder; server only
    ├─ developer.ts     # developer mode: god mode, pause, slow motion; only with npm run dev
+   ├─ viewer.ts        # the character viewer: plays one movement again and again
+   ├─ movements.ts     # every movement it can show
    ├─ main.ts          # startGame(): connects rules + render + input + audio
    ├─ livingMap.ts     # the map behind the menu: the bot plays a level in 3D
    ├─ settings.ts      # the player's keys and sound, saved in the browser

@@ -46,12 +46,13 @@ export function createDeveloper(keys: Settings["keys"], mouse: MouseLook, stoppe
       `T  Slow motion: ${isSlow ? "ON" : "off"}`,
       "R  Start again",
       "N  Next level",
+      "V  Look at the characters",
     ];
     if (isGod) {
       lines.push(
         "",
-        `${key("forward")} ${key("left")} ${key("back")} ${key("right")}  Fly`,
-        `${key("leap")} / ${key("sneak")}  Up / down`,
+        `${key("forward")} ${key("left")} ${key("back")} ${key("right")}  Fly where you look`,
+        `${key("leap")} / ${key("sneak")}  Straight up / down`,
         `${key("run")}  Faster`,
         `${key("use")}  Put the explorer below me`,
       );

@@ -22,6 +22,8 @@ const MAX_FRAME = 0.1;
 export interface Exits {
   onLeave: () => void;
   onMenu: () => void;
+  /** Developer mode only: opens the character viewer. Gets the level being played, counted from 0. */
+  onCharacters?: (levelIndex: number) => void;
 }
 
 /**
@@ -136,6 +138,10 @@ function play(
     (event) => {
       if (event.code === "KeyR") restart();
       if (event.code === "KeyN") nextLevel();
+      if (developer && event.code === "KeyV") {
+        mouse.release();
+        exits.onCharacters?.(levelIndex);
+      }
       if (developer && keyOf(event) === keys.use && !event.repeat) {
         current = developer.place(current, view.camera);
         previous = current;

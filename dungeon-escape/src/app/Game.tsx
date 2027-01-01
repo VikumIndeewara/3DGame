@@ -12,13 +12,14 @@ interface Props {
   isDeveloper: boolean;
   onLeave: () => void;
   onMenu: () => void;
+  onCharacters: (levelIndex: number) => void;
 }
 
-export function Game({ newLevel, startAt, isDeveloper, onLeave, onMenu }: Props) {
+export function Game({ newLevel, startAt, isDeveloper, onLeave, onMenu, onCharacters }: Props) {
   // startGame returns its own stop function, which React calls when the game leaves the page.
   useEffect(
-    () => startGame(newLevel, startAt, { onLeave, onMenu }, isDeveloper),
-    [newLevel, startAt, isDeveloper, onLeave, onMenu],
+    () => startGame(newLevel, startAt, { onLeave, onMenu, onCharacters }, isDeveloper),
+    [newLevel, startAt, isDeveloper, onLeave, onMenu, onCharacters],
   );
   return null;
 }
