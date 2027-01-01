@@ -57,7 +57,7 @@ function createKey(color: Color): THREE.Group {
   const material = new THREE.MeshStandardMaterial({
     color: COLOR_HEX[color],
     emissive: COLOR_HEX[color],
-    emissiveIntensity: 0.45, // glows a little, so it is easy to spot in the dark
+    emissiveIntensity: 0.9, // glows a little, so it is easy to spot in the dark
     roughness: 0.4,
   });
   const key = new THREE.Group();

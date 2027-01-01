@@ -3,7 +3,7 @@ import * as THREE from "three";
 /** Returns null if the browser can't show 3D graphics, for example when they are turned off. */
 export function createRenderer(): THREE.WebGLRenderer | null {
   try {
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     return renderer;

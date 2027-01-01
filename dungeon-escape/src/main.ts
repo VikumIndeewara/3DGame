@@ -4,6 +4,7 @@ import { createKeyboard } from "./input/keyboard";
 import { createMouseLook } from "./input/mouse";
 import { loadLevels } from "./loadLevels";
 import { loadRecord, saveTime } from "./records";
+import { createEffects } from "./render/effects";
 import { createHud } from "./render/hud";
 import { createRenderer, removeRenderer } from "./render/renderer";
 import { createView } from "./render/view";
@@ -69,6 +70,7 @@ function play(
   stopped: AbortSignal,
 ): void {
   document.body.appendChild(renderer.domElement);
+  const effects = createEffects(renderer);
 
   let settings = loadSettings();
   const { keys } = settings;
@@ -88,7 +90,7 @@ function play(
   function fitToWindow(): void {
     view.camera.aspect = window.innerWidth / window.innerHeight;
     view.camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    effects.setSize(window.innerWidth, window.innerHeight);
   }
   window.addEventListener("resize", fitToWindow, { signal: stopped });
 
@@ -156,12 +158,13 @@ function play(
 
     view.update(previous, current, unplayed / TICK, mouse.look, time, frame);
     hud.update(current);
-    renderer.render(view.scene, view.camera);
+    effects.render(view.scene, view.camera);
   });
 
   stopped.addEventListener("abort", () => {
     hud.remove();
     view.dispose();
+    effects.dispose();
     removeRenderer(renderer);
   });
 }

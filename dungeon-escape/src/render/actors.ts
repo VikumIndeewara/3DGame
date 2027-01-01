@@ -2,7 +2,10 @@ import * as THREE from "three";
 import { CLAW_WINDUP } from "../rules/monster";
 import type { MonsterState, Player } from "../rules/state";
 import { LEAP_TIME } from "../rules/step";
+import { glowing } from "./effects";
 
+const CALM_EYES = glowing("#ffe08a", 1.6);
+const ANGRY_EYES = glowing("#ff6a1a", 3);
 const LEAP_HEIGHT = 1; // enough to clear the monster's horns
 
 export interface Explorer {
@@ -30,11 +33,17 @@ export function createExplorer(): Explorer {
 
   const lantern = new THREE.Mesh(
     new THREE.BoxGeometry(0.08, 0.11, 0.08),
-    new THREE.MeshBasicMaterial({ color: "#ffd98a" }),
+    new THREE.MeshBasicMaterial({ color: glowing("#ffc870", 3) }),
   );
   lantern.position.set(-0.17, 0.29, 0.22);
-  const light = new THREE.PointLight("#ffc070", 4, 5);
+  const light = new THREE.PointLight("#ffb860", 5, 6);
   light.position.set(-0.17, 0.55, 0.3);
+  // Walls and monsters throw moving shadows. Things closer than this don't, or the explorer's
+  // own cloak would darken half the picture.
+  light.castShadow = true;
+  light.shadow.camera.near = 0.75;
+  light.shadow.mapSize.set(512, 512);
+  light.shadow.normalBias = 0.03;
   upper.add(lantern, light);
 
   const leftLeg = createLeg(dark, 0.07);
@@ -78,7 +87,7 @@ export function createMonsterModel(): MonsterModel {
   const red = new THREE.MeshStandardMaterial({ color: "#c23a34", roughness: 0.85, flatShading: true });
   const bone = new THREE.MeshStandardMaterial({ color: "#eadfc4", roughness: 0.7, flatShading: true });
   const dark = new THREE.MeshStandardMaterial({ color: "#3a1214", roughness: 1 });
-  const eyes = new THREE.MeshBasicMaterial({ color: "#ffe08a" });
+  const eyes = new THREE.MeshBasicMaterial({ color: CALM_EYES });
   const yellow = new THREE.MeshBasicMaterial({ color: "#ffd23d" });
 
   const object = new THREE.Group();
@@ -131,7 +140,7 @@ export function createMonsterModel(): MonsterModel {
       upper.rotation.x = current.mode === "chase" ? 0.15 : 0; // lean into the chase
       const armAngle = clawAngle(current);
       for (const arm of arms) arm.rotation.x = armAngle;
-      eyes.color.set(current.mode === "patrol" ? "#ffe08a" : "#ff7a1a");
+      eyes.color.copy(current.mode === "patrol" ? CALM_EYES : ANGRY_EYES);
       mark.visible = current.mode === "alert";
       stars.visible = current.mode === "confused";
       stars.rotation.y += 5 * dt;

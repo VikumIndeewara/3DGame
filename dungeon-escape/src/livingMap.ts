@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createBot, SKILLS } from "./bot/bot";
+import { createEffects } from "./render/effects";
 import { createRenderer, removeRenderer } from "./render/renderer";
 import { createRubber, type Pull, type Rubber } from "./render/rubber";
 import { createView } from "./render/view";
@@ -35,6 +36,7 @@ export function showLivingMap(parent: HTMLElement, level: Level): (() => void) |
   const renderer = createRenderer();
   if (!renderer) return null;
   parent.append(renderer.domElement);
+  const effects = createEffects(renderer);
 
   const camera = createMapCamera(level);
   const view = createView(level, { camera, update() {} }); // the camera stands still
@@ -58,7 +60,7 @@ export function showLivingMap(parent: HTMLElement, level: Level): (() => void) |
   playNextGame();
 
   const fit = (): void => {
-    renderer.setSize(parent.clientWidth, parent.clientHeight);
+    effects.setSize(parent.clientWidth, parent.clientHeight);
     fitPicture(camera, parent.clientWidth, parent.clientHeight);
   };
   fit();
@@ -81,13 +83,14 @@ export function showLivingMap(parent: HTMLElement, level: Level): (() => void) |
 
     view.update(previous, current, unplayed / TICK, look, time, frame);
     stretchPicture(camera, rubber.update(frame), parent.clientWidth, parent.clientHeight);
-    renderer.render(view.scene, camera);
+    effects.render(view.scene, camera);
   });
 
   return () => {
     window.removeEventListener("resize", fit);
     stopGrabbing();
     view.dispose();
+    effects.dispose();
     removeRenderer(renderer);
   };
 }

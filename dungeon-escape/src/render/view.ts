@@ -7,6 +7,9 @@ import { createFollowCamera, type FollowCamera } from "./camera";
 import { createItems } from "./items";
 import { createWorld } from "./world";
 
+const DARKNESS = "#0b1020";
+const FOG = { from: 7, to: 26 }; // tiles from the camera
+
 export interface View {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -16,10 +19,14 @@ export interface View {
   dispose(): void;
 }
 
-/** Everything in 3D for one level. The camera follows the explorer, unless you pass another one. */
-export function createView(level: Level, follow: FollowCamera = createFollowCamera(level)): View {
+/**
+ * Everything in 3D for one level. The camera follows the explorer, unless you pass another one.
+ * That one sees the whole map from far away, so it gets no fog.
+ */
+export function createView(level: Level, mapCamera?: FollowCamera): View {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#0b1020");
+  scene.background = new THREE.Color(DARKNESS);
+  if (!mapCamera) scene.fog = new THREE.Fog(DARKNESS, FOG.from, FOG.to); // far away things fade into the dark
 
   const world = createWorld(level);
   const explorer = createExplorer();
@@ -27,7 +34,7 @@ export function createView(level: Level, follow: FollowCamera = createFollowCame
   const monsters = level.monsters.map(createMonsterModel);
   scene.add(world.object, explorer.object, items.object, ...monsters.map((monster) => monster.object));
 
-  const { camera, update: updateCamera } = follow;
+  const { camera, update: updateCamera } = mapCamera ?? createFollowCamera(level);
 
   return {
     scene,

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Level, Position } from "../rules/level";
+import { glowing } from "./effects";
 
 // Draws the parts of a level that never move: walls, floor, water and torches.
 // Tile [column, row] has its centre at x = column, z = row. The floor is at y = 0.
@@ -47,13 +48,13 @@ export function createWorld(level: Level): World {
   // A glowing plate marks the exit.
   const exitPlate = new THREE.Mesh(
     new THREE.BoxGeometry(0.86, 0.04, 0.86),
-    new THREE.MeshStandardMaterial({ color: "#5dffa0", emissive: "#2fd67a", emissiveIntensity: 0.9 }),
+    new THREE.MeshStandardMaterial({ color: "#5dffa0", emissive: "#2fd67a", emissiveIntensity: 2 }),
   );
   exitPlate.position.set(level.exit[0], 0.02, level.exit[1]);
   object.add(exitPlate);
 
   // Soft light everywhere, plus moonlight that casts shadows.
-  object.add(new THREE.HemisphereLight("#8fa4e0", "#2a2030", 0.9));
+  object.add(new THREE.HemisphereLight("#8fa4e0", "#3a2a30", 0.6));
   object.add(...createMoon(level));
 
   const torches = chooseTorchTiles(level).map(createTorch);
@@ -66,7 +67,7 @@ export function createWorld(level: Level): World {
       torches.forEach((torch, i) => {
         // Two waves at different speeds look like an uneven flame.
         const flicker = Math.sin(seconds * 9 + i * 2) * 0.1 + Math.sin(seconds * 23 + i) * 0.05;
-        torch.light.intensity = 5 * (1 + flicker);
+        torch.light.intensity = 7 * (1 + flicker);
         torch.flame.scale.y = 1 + flicker;
       });
     },
@@ -92,7 +93,7 @@ function createTiles(tiles: Position[], height: number, top: number, material: T
 function createMoon(level: Level): THREE.Object3D[] {
   const width = level.grid[0].length;
   const depth = level.grid.length;
-  const moon = new THREE.DirectionalLight("#a9bcff", 1.2);
+  const moon = new THREE.DirectionalLight("#9fb4ff", 0.8);
   moon.target.position.set((width - 1) / 2, 0, (depth - 1) / 2);
   moon.position.copy(moon.target.position).add(new THREE.Vector3(-6, 14, 5));
 
@@ -132,11 +133,11 @@ function createTorch([column, row]: Position) {
   );
   const flame = new THREE.Mesh(
     new THREE.ConeGeometry(0.08, 0.22, 6),
-    new THREE.MeshBasicMaterial({ color: "#ffb347" }),
+    new THREE.MeshBasicMaterial({ color: glowing("#ffa030", 4) }),
   );
   flame.position.y = 0.25;
 
-  const light = new THREE.PointLight("#ff9540", 5, 6);
+  const light = new THREE.PointLight("#ff8a3a", 7, 7);
   light.position.set(0, 0.35, 0.2);
 
   object.add(stick, flame, light);
