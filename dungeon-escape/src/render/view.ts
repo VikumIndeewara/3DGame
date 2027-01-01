@@ -15,6 +15,8 @@ export interface View {
   camera: THREE.PerspectiveCamera;
   /** Draws the moment between two ticks. `blend` goes from 0 (previous) to 1 (current). */
   update(previous: GameState, current: GameState, blend: number, look: Look, time: number, dt: number): void;
+  /** Shows or hides the fog. */
+  setFog(isVisible: boolean): void;
   /** Frees the graphics memory. Call this when the level is no longer shown. */
   dispose(): void;
 }
@@ -26,7 +28,8 @@ export interface View {
 export function createView(level: Level, mapCamera?: FollowCamera): View {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(DARKNESS);
-  if (!mapCamera) scene.fog = new THREE.Fog(DARKNESS, FOG.from, FOG.to); // far away things fade into the dark
+  const fog = new THREE.Fog(DARKNESS, FOG.from, FOG.to);
+  if (!mapCamera) scene.fog = fog; // far away things fade into the dark
 
   const world = createWorld(level);
   const explorer = createExplorer();
@@ -47,6 +50,11 @@ export function createView(level: Level, mapCamera?: FollowCamera): View {
       updateCamera(explorer.object.position, current, look, dt);
       items.update(current, time, dt);
       world.animate(time);
+    },
+    setFog(isVisible) {
+      // Taking the fog away would stop the game for a moment, so push it very far instead.
+      fog.near = isVisible ? FOG.from : 1000;
+      fog.far = isVisible ? FOG.to : 2000;
     },
     dispose() {
       scene.traverse((child) => {

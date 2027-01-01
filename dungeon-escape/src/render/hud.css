@@ -220,3 +220,18 @@
 .hud-end button:hover {
   background: #ffd970;
 }
+
+/* The tools for testing, only in developer mode. */
+.developer {
+  position: fixed;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #0b1020b0;
+  color: #9fe8b0;
+  font: 13px/1.5 monospace;
+  white-space: pre;
+  pointer-events: none;
+}

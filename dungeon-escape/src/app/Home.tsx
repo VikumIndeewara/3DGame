@@ -22,6 +22,7 @@ export function Home({ menuLevel, readyMade }: Props) {
   const [screen, setScreen] = useState<Screen>("menu");
   // The level from a shared link, or the last new level that was played.
   const [lastLevel, setLastLevel] = useState<Level | null>(null);
+  const [isDeveloper, setIsDeveloper] = useState(false);
   const [isLinkBroken, setIsLinkBroken] = useState(false);
   // useCallback keeps these the same functions. New ones would make the game start again.
   const showLevels = useCallback(() => setScreen("levels"), []);
@@ -32,6 +33,15 @@ export function Home({ menuLevel, readyMade }: Props) {
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("level");
     if (wanted !== null) setScreen({ readyMade: Number(wanted) - 1 });
+  }, []);
+
+  // ?dev starts level 1 with the tools for testing, and ?dev=3 starts level 3. This works only
+  // with "npm run dev", so nobody can cheat on the real website.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("dev");
+    if (wanted === null || process.env.NODE_ENV !== "development") return;
+    setIsDeveloper(true);
+    setScreen({ readyMade: Number(wanted || 1) - 1 });
   }, []);
 
   // A shared link holds a level.
@@ -71,8 +81,8 @@ export function Home({ menuLevel, readyMade }: Props) {
     return <CustomScreen lastLevel={lastLevel} isLinkBroken={isLinkBroken} onPlay={play} onBack={showMenu} />;
   }
   return "level" in screen ? (
-    <Game newLevel={screen.level} startAt={0} onLeave={showCustom} onMenu={showMenu} />
+    <Game newLevel={screen.level} startAt={0} isDeveloper={isDeveloper} onLeave={showCustom} onMenu={showMenu} />
   ) : (
-    <Game newLevel={null} startAt={screen.readyMade} onLeave={showLevels} onMenu={showMenu} />
+    <Game newLevel={null} startAt={screen.readyMade} isDeveloper={isDeveloper} onLeave={showLevels} onMenu={showMenu} />
   );
 }

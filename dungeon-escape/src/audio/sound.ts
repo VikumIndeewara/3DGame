@@ -158,7 +158,16 @@ export function createSound({ music: musicVolume, effects: effectsVolume, isMute
       tone("sawtooth", 143, 48, 1, 0.35 * v, 0, 0.1);
       noise("lowpass", 500, 0.9, 0.4 * v);
     },
-    claw: (v: number) => noise("highpass", 1800, 0.15, 0.3 * v),
+    // The blade slides out of the sheath, and rings once it is free.
+    draw: (v: number) => {
+      noise("highpass", 3200, 0.3, 0.25 * v, 0.35);
+      tone("triangle", 1500, 2300, 0.45, 0.07 * v, 0.55);
+    },
+    // A sword: air, and a little ringing metal.
+    claw: (v: number) => {
+      noise("bandpass", 2600, 0.2, 0.5 * v);
+      tone("triangle", 2100, 1500, 0.25, 0.06 * v, 0.03);
+    },
     hurt: (v: number) => {
       noise("lowpass", 900, 0.2, 0.7 * v);
       tone("square", 240, 90, 0.25, 0.12 * v);
@@ -210,7 +219,10 @@ export function createSound({ music: musicVolume, effects: effectsVolume, isMute
       const near = Math.max(0, 1 - distance / HEARING_RANGE);
       const changed = monster.mode !== before.mode;
 
-      if (changed && monster.mode === "alert") play("alert", near);
+      if (changed && monster.mode === "alert") {
+        play("alert", near);
+        play("draw", near);
+      }
       if (changed && monster.mode === "confused") play("confused", near);
       if (before.mode === "alert" && monster.mode === "chase") play("roar", near);
       if (slashes(before, monster)) play("claw", near);

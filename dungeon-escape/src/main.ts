@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { createSound } from "./audio/sound";
+import { createDeveloper } from "./developer";
 import { createKeyboard } from "./input/keyboard";
 import { createMouseLook } from "./input/mouse";
 import { loadLevels } from "./loadLevels";
@@ -26,13 +27,13 @@ export interface Exits {
 /**
  * Starts the game with one new level. If there is none, it plays the ready-made levels,
  * beginning with number `startAt` (counted from 0). Calls `onLeave` when the player wants
- * another dungeon, and `onMenu` for the main menu. Returns a function that stops the game and removes everything it added to
- * the page.
+ * another dungeon, and `onMenu` for the main menu. `isDeveloper` adds tools for testing.
+ * Returns a function that stops the game and removes everything it added to the page.
  */
-export function startGame(newLevel: Level | null, startAt: number, exits: Exits): () => void {
+export function startGame(newLevel: Level | null, startAt: number, exits: Exits, isDeveloper = false): () => void {
   // One signal for "the game is over": everything that has to be cleaned up listens to it.
   const stop = new AbortController();
-  void loadAndPlay(newLevel, startAt, exits, stop.signal);
+  void loadAndPlay(newLevel, startAt, exits, isDeveloper, stop.signal);
   return () => stop.abort();
 }
 
@@ -40,6 +41,7 @@ async function loadAndPlay(
   newLevel: Level | null,
   startAt: number,
   exits: Exits,
+  isDeveloper: boolean,
   stopped: AbortSignal,
 ): Promise<void> {
   const levels = newLevel ? [newLevel] : await loadLevels();
@@ -58,7 +60,7 @@ async function loadAndPlay(
     );
     return;
   }
-  play(levels, newLevel !== null, levels[startAt] ? startAt : 0, renderer, exits, stopped);
+  play(levels, newLevel !== null, levels[startAt] ? startAt : 0, renderer, exits, isDeveloper, stopped);
 }
 
 function play(
@@ -67,6 +69,7 @@ function play(
   startAt: number,
   renderer: THREE.WebGLRenderer,
   exits: Exits,
+  isDeveloper: boolean,
   stopped: AbortSignal,
 ): void {
   document.body.appendChild(renderer.domElement);
@@ -76,6 +79,7 @@ function play(
   const { keys } = settings;
   const keyboard = createKeyboard(keys, stopped);
   const mouse = createMouseLook(renderer.domElement, stopped);
+  const developer = isDeveloper ? createDeveloper(keys, mouse, stopped) : null;
   const sound = createSound(settings, stopped);
   const hud = createHud({ onRestart: restart, onNext: nextLevel, ...exits }, { use: nameKey(keys.use), mute: nameKey(keys.mute) });
   hud.setSound(!settings.isMuted);
@@ -105,7 +109,7 @@ function play(
   showLevel();
 
   function restart(): void {
-    if (current.status === "playing") return;
+    if (current.status === "playing" && !developer) return;
     current = createGame(levels[levelIndex]);
     previous = current;
     hud.setTimes(findStarTimes(levels[levelIndex]), loadRecord(levels[levelIndex]));
@@ -114,11 +118,16 @@ function play(
   }
 
   function nextLevel(): void {
-    if (current.status !== "won" || isNewLevel) return;
+    if ((current.status !== "won" && !developer) || isNewLevel) return;
     levelIndex = (levelIndex + 1) % levels.length; // after the last level comes the first
     view.dispose();
     view = createView(levels[levelIndex]);
     showLevel();
+    if (developer) {
+      developer.reset();
+      // So that the same level is there again after the page is reloaded.
+      window.history.replaceState(null, "", `?dev=${levelIndex + 1}`);
+    }
     restart();
   }
 
@@ -127,6 +136,10 @@ function play(
     (event) => {
       if (event.code === "KeyR") restart();
       if (event.code === "KeyN") nextLevel();
+      if (developer && keyOf(event) === keys.use && !event.repeat) {
+        current = developer.place(current, view.camera);
+        previous = current;
+      }
       if (event.code === "KeyB" && current.status !== "playing") exits.onLeave();
       if (keyOf(event) === keys.mute && !event.repeat) {
         settings = { ...settings, isMuted: !settings.isMuted };
@@ -144,19 +157,26 @@ function play(
     lastTime = time;
 
     // Play as many whole ticks as fit into the time that has passed.
-    unplayed += frame;
+    const speed = developer?.speed() ?? 1;
+    unplayed += frame * speed;
     while (unplayed >= TICK) {
       previous = current;
-      current = step(current, keyboard.read(mouse.look.yaw), TICK);
+      const input = keyboard.read(mouse.look.yaw);
+      current = step(current, developer?.steer(input) ?? input, TICK);
+      current = developer?.protect(previous, current) ?? current;
       sound.playChanges(previous, current);
       unplayed -= TICK;
       if (previous.status === "playing" && current.status !== "playing") {
         mouse.release(); // give the cursor back for the buttons
-        if (current.status === "won") saveTime(current.level, current.time);
+        if (current.status === "won" && !developer) saveTime(current.level, current.time);
       }
     }
 
-    view.update(previous, current, unplayed / TICK, mouse.look, time, frame);
+    view.update(previous, current, unplayed / TICK, mouse.look, time, frame * speed);
+    if (developer) {
+      view.setFog(!developer.isGod());
+      developer.moveCamera(view.camera, keyboard.read(mouse.look.yaw), frame);
+    }
     hud.update(current);
     effects.render(view.scene, view.camera);
   });

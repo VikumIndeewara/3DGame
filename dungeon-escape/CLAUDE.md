@@ -63,6 +63,7 @@ Commands:
 
 ```bash
 npm run dev      # start the dev server on localhost:3000
+                 # localhost:3000/?dev=2 starts level 2 in developer mode: god mode, pause, slow motion
 npm run build    # type-check and build the finished website
 npm run preview  # start the finished website (after npm run build)
 npm run check    # check that every level can be won
@@ -101,6 +102,7 @@ dungeon-escape/
 │  ├─ evaluation-report.ts # prints its results
 │  ├─ wishes.json      # the 100 wishes, and what each one clearly asks for
 │  ├─ shrink-model.ts  # npm run shrink
+│  ├─ convert-sword.ts # npm run sword
 │  ├─ show-map.ts      # prints a level in the terminal
 │  ├─ plans/           # an example plan
 │  └─ level-files.ts   # finds and reads level files
@@ -133,6 +135,7 @@ dungeon-escape/
    │  ├─ groq.ts       # asks the LLM; the only file that reads the secret key
    │  └─ savedLevels.ts # reads public/levels, to fall back on if the LLM fails
    ├─ listFiles.ts     # lists the files in a public folder; server only
+   ├─ developer.ts     # developer mode: god mode, pause, slow motion; only with npm run dev
    ├─ main.ts          # startGame(): connects rules + render + input + audio
    ├─ livingMap.ts     # the map behind the menu: the bot plays a level in 3D
    ├─ settings.ts      # the player's keys and sound, saved in the browser
@@ -173,10 +176,13 @@ dungeon-escape/
    │  ├─ world.ts      # walls, floor, water, lights
    │  ├─ actors.ts     # player and monster models + animation
    │  ├─ imp.ts        # the 3D model of the monster; without its file, the block monster stays
+   │  ├─ sword.ts      # the sword, its sheath and drawing it; without its file, it uses its claws
+   │  ├─ swing.ts      # the three sword swings
    │  ├─ effects.ts    # glow and screen colours
    │  ├─ renderer.ts   # starts and removes a 3D canvas
    │  ├─ rubber.ts     # pulls and swings back, for the map behind the menu
    │  ├─ camera.ts     # follow camera
+   │  ├─ freeCamera.ts # flies anywhere, for god mode
    │  ├─ items.ts      # keys and doors
    │  ├─ minimap.ts    # small flat map
    │  └─ hud.ts        # bars, keys, timer, hints, end screen (styles in hud.css)
@@ -333,7 +339,7 @@ Ready-made 3D models with free licenses, in a darker dungeon with glowing lights
 | Step | Build | Done when |
 | --- | --- | --- |
 | 1 | Light and mood: glow, fog, colours, lantern shadows (built, waiting for my test) | The same level feels like a dark dungeon, and monsters are still easy to see |
-| 2 | The Imp replaces the block monster. The small file and all its movements (walk, chase, claws, confused; moved in code) are built, waiting for my test; next: getting the file onto the live site | Walking and claw attacks look right, and the claws still hit after 0.4 s |
+| 2 | The Imp replaces the block monster. The small file and all its movements (walk, chase, claws, confused; moved in code) are built and committed. A sword in its right hand replaces the claws, in looks and sound only: same reach and timing. It hangs in a sheath on the hip; the Imp draws it when it notices the player and puts it back when it gives up (built, waiting for my test). It has three swings, used in turn: down across, back up, and from above; all hit after 0.4 s (built, waiting for my test). The sword must not go online before its license is checked. Next: getting the files onto the live site | Walking and claw attacks look right, and the claws still hit after 0.4 s |
 | 3 | Explorer: a new character | Walking, sneaking and leaping look right |
 | 4 | Walls and floor | Bricks and stones instead of plain blocks |
 | 5 | Water, torches, sparks, splashes | Water moves, and running through it splashes |

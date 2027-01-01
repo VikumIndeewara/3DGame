@@ -14,7 +14,8 @@ Delete the file to get the built-in sound back.
 | door | A door opening |
 | alert | The monster notices you |
 | roar | The chase begins |
-| claw | The claw slash |
+| draw | The monster draws its sword |
+| claw | The monster's sword or claws |
 | hurt | You get hit |
 | confused | You leap over the monster |
 | win, lose | The end of a level |

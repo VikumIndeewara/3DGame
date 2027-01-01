@@ -9,6 +9,7 @@ export interface Look {
 const SENSITIVITY = 0.0025; // radians per pixel of mouse movement
 const MIN_PITCH = 0.25;
 const MAX_PITCH = 1.3;
+const FREE_PITCH = 1.5; // almost straight up or down
 
 export interface MouseLook {
   look: Look;
@@ -16,11 +17,20 @@ export interface MouseLook {
   capture(): void;
   /** Gives the cursor back. */
   release(): void;
+  /** Lets you look up and down without limits, for a camera that flies. */
+  setFree(isFree: boolean): void;
 }
 
 /** Click the canvas to look around with the mouse; press Esc to get the cursor back. */
 export function createMouseLook(canvas: HTMLCanvasElement, stopped: AbortSignal): MouseLook {
   const look: Look = { yaw: 0, pitch: 0.6 };
+  let isFree = false;
+
+  function tilt(pitch: number): void {
+    look.pitch = isFree
+      ? Math.min(FREE_PITCH, Math.max(-FREE_PITCH, pitch))
+      : Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch));
+  }
 
   function capture(): void {
     // The browser may refuse, for example right after Esc. Clicking again then works.
@@ -31,9 +41,17 @@ export function createMouseLook(canvas: HTMLCanvasElement, stopped: AbortSignal)
   function turn(event: MouseEvent): void {
     if (document.pointerLockElement !== canvas) return;
     look.yaw -= event.movementX * SENSITIVITY;
-    look.pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, look.pitch + event.movementY * SENSITIVITY));
+    tilt(look.pitch + event.movementY * SENSITIVITY);
   }
   document.addEventListener("mousemove", turn, { signal: stopped });
 
-  return { look, capture, release: () => document.exitPointerLock() };
+  return {
+    look,
+    capture,
+    release: () => document.exitPointerLock(),
+    setFree(free) {
+      isFree = free;
+      tilt(look.pitch);
+    },
+  };
 }
