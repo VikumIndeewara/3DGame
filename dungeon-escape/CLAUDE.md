@@ -15,6 +15,7 @@ This is an AI engineer portfolio project. It grew out of an old Java 2D game (gi
 - **Difficulty model:** wrong by 10.2 points on the 1,000 test levels. Its final test on LLM-made levels comes in this phase. Python trains it; the website uses it in TypeScript (`predict.ts`) and shows its guess next to the bot's result (built, waiting for my test). The bot decides, not the model.
 - **Website:** the game runs on a Next.js page; Vite is gone. The game can be stopped and started again. The server part, `/api/levels`, takes a wish and sends back a finished level. The start screen has a wish box, and the panel "How this level was made" shows every try, the prompt and the LLM's details (built, waiting for my test). A new level can be shared with a link that holds the whole level, so there is no database (built, waiting for my test). The main menu shows the bot playing `data/menu-level.json` in 3D, with Play (cards of the 6 ready-made levels, two for each difficulty, all designed by the LLM), Custom level (the wish box) and Settings (keys and sound, kept in the browser). A win earns 1 to 3 stars for its time, and each level card shows the player's record (built, waiting for my test). It is online at https://3-d-game-five.vercel.app (Vercel, publishes `main`). There are no limits per visitor; I decided to host it like this for now, because only a few people will get the link. Kept for later: the limits, and the final exam of the difficulty model.
 - **100-wish test:** the wishes and `npm run evaluate` are ready, but it has not started. Once it starts, do not change `scripts/wishes.json`, the prompt or the model until it is done.
+- **Version 1** is frozen as `v1.0`. New work happens on the branch `version-2`. Open work from version 1 is in `LEFTOVERS.md`.
 - Keep this section up to date: when a step is finished and tested, update it.
 
 ---
@@ -83,6 +84,7 @@ model/.venv/Scripts/python model/train.py   # train and test the difficulty mode
 ```
 dungeon-escape/
 ├─ CLAUDE.md
+├─ LEFTOVERS.md        # open work from version 1
 ├─ data/               # training data, and evaluation.jsonl with the 100-wish test
 │  ├─ menu-level.json  # the level behind the main menu
 │  └─ old-levels/      # the first ready-made levels, no longer in the game
