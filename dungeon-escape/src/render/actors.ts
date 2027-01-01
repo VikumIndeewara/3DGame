@@ -7,7 +7,6 @@ import { createImp, type Imp } from "./imp";
 
 const CALM_EYES = glowing("#ffe08a", 1.6);
 const ANGRY_EYES = glowing("#ff6a1a", 3);
-const ARMS_FORWARD = 1.1; // the block arms point forwards, the Imp's arms hang down (radians)
 const LEAP_HEIGHT = 1; // enough to clear the monster's horns
 
 export interface Explorer {
@@ -144,19 +143,23 @@ export function createMonsterModel(): MonsterModel {
   return {
     object,
     update(previous, current, blend, dt) {
-      stride += moveModel(object, previous, current, blend, dt) * 7;
+      const distance = moveModel(object, previous, current, blend, dt);
+      stride += distance * 7;
       leftLeg.rotation.x = Math.sin(stride) * 0.6;
       rightLeg.rotation.x = -leftLeg.rotation.x;
       upper.position.y = Math.abs(Math.sin(stride)) * 0.05;
       upper.rotation.x = current.mode === "chase" ? 0.15 : 0; // lean into the chase
       const armAngle = clawAngle(current);
       for (const arm of arms) arm.rotation.x = armAngle;
-      imp?.swingArms(armAngle - ARMS_FORWARD);
       eyes.color.copy(current.mode === "patrol" ? CALM_EYES : ANGRY_EYES);
-      imp?.eyes.copy(eyes.color);
       mark.visible = current.mode === "alert";
       stars.visible = current.mode === "confused";
       stars.rotation.y += 5 * dt;
+      if (imp) {
+        imp.eyes.copy(eyes.color);
+        imp.update(current, distance, dt);
+        upper.position.y = upper.rotation.x = 0; // the Imp moves its own back and legs
+      }
       upper.rotation.y = stars.visible ? Math.sin(current.timer * 18) * 0.25 : 0; // shakes its head
     },
   };

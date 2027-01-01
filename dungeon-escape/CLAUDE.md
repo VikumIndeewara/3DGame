@@ -333,7 +333,7 @@ Ready-made 3D models with free licenses, in a darker dungeon with glowing lights
 | Step | Build | Done when |
 | --- | --- | --- |
 | 1 | Light and mood: glow, fog, colours, lantern shadows (built, waiting for my test) | The same level feels like a dark dungeon, and monsters are still easy to see |
-| 2 | The Imp replaces the block monster. Shrinking the file, showing it and the arm swing are built, waiting for my test; next: walking, chasing, confused, then getting the file onto the live site | Walking and claw attacks look right, and the claws still hit after 0.4 s |
+| 2 | The Imp replaces the block monster. The small file and all its movements (walk, chase, claws, confused; moved in code) are built, waiting for my test; next: getting the file onto the live site | Walking and claw attacks look right, and the claws still hit after 0.4 s |
 | 3 | Explorer: a new character | Walking, sneaking and leaping look right |
 | 4 | Walls and floor | Bricks and stones instead of plain blocks |
 | 5 | Water, torches, sparks, splashes | Water moves, and running through it splashes |
